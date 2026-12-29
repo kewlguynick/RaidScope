@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.exe
+*.zip
+*.spec
+build/
+dist/
+data-a/
+data-b/
+active.txt
+*.tmp
+wiki-cache.json
+*.log
+*.png
+*.jpg
+.env
+.venv/

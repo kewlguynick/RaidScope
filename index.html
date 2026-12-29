@@ -1,0 +1,1078 @@
+<!doctype html><meta charset="utf-8"><title>RaidScope</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10181e;color:#edf4f5;font:14px 'Segoe UI',sans-serif;overflow:hidden;color-scheme:dark}
+header,footer,.row,nav{display:flex;align-items:center;gap:8px}header,footer{padding:0 18px;background:#121c23;position:relative;z-index:2}header{height:62px;border-bottom:1px solid #30414a}footer{height:36px;font:12px Consolas;color:#afc3ca;justify-content:space-between}strong{font-size:18px;letter-spacing:-.5px;margin-right:16px}b,a,#watch{color:#77edca}a{text-decoration:none}small,.muted{color:#96acb6}button,select,input{font:inherit;border:1px solid #34444e;background:#1b2932;color:inherit;border-radius:7px;padding:8px 12px;cursor:pointer}button:hover,select:hover{background:#30434e}button.on{color:#78ffcf;background:#183e38;border-color:#357863}nav button{background:none;border-color:transparent}input{width:100%;cursor:text}input:focus{outline:1px solid #5acead}main{height:calc(100vh - 98px);position:relative;background:radial-gradient(ellipse,#20313a,#0c1319)}canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+aside,#tools,#tip,#info{position:absolute;background:#121c23f5;border:1px solid #364854;border-radius:12px;box-shadow:0 6px 20px #0004;padding:12px}
+aside{left:14px;top:14px;width:220px;max-height:calc(100% - 28px);overflow:auto}#tools{right:14px;top:14px;display:grid;gap:6px;padding:7px}#tip{pointer-events:none;max-width:320px;white-space:pre-line}#info{bottom:16px;left:50%;transform:translateX(-50%);pointer-events:none;padding:9px 15px}
+h4{font-size:11px;color:#94a9b5;letter-spacing:1.6px;margin:14px 3px 8px}aside button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;border:0;background:none;padding:7px}aside button.off{opacity:.48}i{display:inline-grid;place-items:center;font: bold 12px Consolas;border-radius:5px;width:20px;height:20px;color:#0c171b;flex:none}aside small{margin-left:auto}#results{max-height:36vh;overflow:auto}#results button{font-size:12px}
+section{position:absolute;inset:0;background:#10181e;overflow:auto;padding:24px 6%}table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:11px;border-bottom:1px solid #293945}td:nth-child(2),th:nth-child(2){text-align:left}th{position:sticky;top:0;background:#1b2932;cursor:pointer}td button{padding:2px 6px;color:#ffd076}section input{max-width:360px}section a{color:#e0edef}section a:hover{color:#77edca}
+[hidden]{display:none!important}@media(max-width:940px){strong,#watch,#details{display:none}header{padding:0 6px;gap:3px}button,select{padding:7px}}
+
+#card{position:absolute;right:107px;top:14px;width:min(335px,45vw);max-height:calc(100% - 28px);overflow:auto;box-shadow:0 12px 32px #0007;background:#111d25fa;border:1px solid #48616c;padding:17px;border-radius:12px;line-height:1.45;overflow-wrap:anywhere}
+#card h2{margin:8px 0;font-size:20px;line-height:1.2}#card p{margin:7px 0;color:#c3d4dc}#card h4{color:#91b2c2}#card button{display:block;margin:6px 0;text-align:left;width:100%}#card button.close{float:right;width:auto;margin:0 0 5px 6px;padding:3px 9px}#card label{display:flex;align-items:start;gap:8px;margin:5px 0;padding:6px;border-radius:5px}#card input{width:auto;accent-color:#75efcb}#card label:has(:checked){text-decoration:line-through;color:#8b9ba6}#card .here{background:#483a1d;color:#ffda84}#card a{display:block;margin-top:12px}#card select{width:100%;margin:6px 0}
+#roster{font-size:12px;color:#f7a7a2;line-height:1.45}#browse{color:#ffcd6c;margin-top:6px;border:1px solid #695736}#info{font-size:12px}#layers button{padding:5px 7px}#auto{white-space:nowrap}
+@media(max-width:800px){header{overflow:auto}#card{right:8px;width:55vw}}
+#questFilter{width:100%;margin:6px 0;font-size:13px}#sync{display:block;font-size:12px;margin:3px 0 8px;color:#83dabc}#card .status{color:#ffd374;font-size:13px}#card #journalRows button{font-size:13px}#card .status.Completed{color:#83edc0}#card .status.Failed{color:#fd988d}#card .status.Unknown{color:#96acb6}
+#card{width:min(410px,46vw)}#card img{display:block;width:100%;max-height:230px;object-fit:contain;background:#0b1016;cursor:zoom-in;border-radius:6px;margin:8px 0 0}.mission{color:#ffdc82;font-weight:600;margin-top:8px}.photoBar{display:flex;align-items:center;gap:8px;justify-content:space-between}#card .photoBar button{width:auto;padding:2px 12px;font-size:19px}#viewer{background:#0c1116;border:1px solid #49616c;border-radius:10px;padding:8px;cursor:zoom-out}#viewer img{display:block;max-height:88vh;max-width:90vw}#viewer::backdrop{background:#050b10de}
+/* Compact night palette */
+*{border-radius:0!important;scrollbar-color:#3d4549 #101215;scrollbar-width:thin}
+body,section{background:#090b0d;color:#d7dcdd;font-size:12px}
+header,footer{background:#080a0c;gap:6px;padding:0 10px;border-color:#292f34}
+header{height:42px}footer{height:25px;font-size:11px;border-top:1px solid #262b30}
+strong{font-size:14px;letter-spacing:0;margin-right:7px;white-space:nowrap}
+nav,.row{gap:4px}button,input,select{background:#15191d;border-color:#353c40;padding:3px 6px;line-height:16px}
+button:hover,select:hover{background:#293037;border-color:#667074}button.on{background:#10241f;color:#86e5bd;border-color:#275544}
+main{background:#07090b;height:calc(100vh - 67px)}
+aside,#tools,#card,#info,#tip{background:#0c0f12fa;border:1px solid #333b40;box-shadow:0 3px 12px #0007;padding:7px}
+aside,#tools,#card{top:8px;max-height:calc(100% - 16px)}aside{left:8px;width:190px}
+#tools{right:8px;padding:3px;gap:3px}#tools button{font-size:11px;padding:3px 5px}
+#card{right:76px;width:min(380px,44vw);padding:10px;line-height:1.35}
+#info{bottom:9px;padding:4px 7px}#info,#sync,#roster,#results button,#card .status,#card #journalRows button,#questFilter{font-size:11px}
+small{font-size:11px;color:#abb5bb}h4{font-size:10px;letter-spacing:1.2px;margin:10px 1px 4px}
+aside button,#layers button{gap:6px;padding:3px 4px}
+aside button.off{opacity:.62}i{height:15px;width:15px;font-size:11px}
+#layers button{border-bottom:1px solid #1c2227}
+#follow,#floorFollow,#trail,#browse,#card button{width:fit-content;max-width:100%;margin:3px 0;padding:3px 6px}
+#browse{margin-top:5px}#questFilter{margin:2px 0 4px}#stats,#sync{margin:4px 0}
+#card h2{font-size:16px;margin:4px 0}#card p,#card a,.mission{margin:5px 0}
+#card label{padding:3px;gap:5px;margin:2px 0}#card input[type=checkbox]{margin:1px}
+#card #journalRows button{width:100%;background:transparent;border:0;border-bottom:1px solid #2b3034}
+#card #journalRows button:hover{background:#1c2327}#card .photoBar button{font-size:15px;padding:1px 8px}
+th{background:#15191d}td,th{padding:6px 8px;border-color:#22272b}section{padding:15px 4%}
+@media(max-width:850px){#card{right:6px;width:50vw}header{overflow:auto}footer{white-space:nowrap;overflow:auto}}
+#plans{font-size:11px;color:#a8bbc3}#plans select{width:100%;margin:3px 0}#plans button{display:inline-block;padding:2px 4px;width:auto;margin:2px 2px 0 0;border:1px solid #394753}#plans a{display:block;margin:4px 0}
+#vertical{display:block;color:#88e6ff;margin:4px 0}
+/* Map controls */
+:root{--line:#293239;--muted:#9fadb6;--mint:#85e6c8}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+button{transition:background .12s,border-color .12s}button:disabled{cursor:default;opacity:.55}
+header{height:46px;gap:6px;padding:0 12px;background:#090d10;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+header button,header select{min-height:26px;font-weight:500}
+header nav{margin:0 6px 0 1px;border-right:1px solid var(--line);padding-right:9px}
+header nav button{background:none;border:0;border-bottom:2px solid transparent;padding:5px 9px}
+header nav button.on{background:none;color:var(--mint);border-color:var(--mint)}
+header select{background:#11181c}header #watch{font:11px 'Segoe UI';padding:0 5px}
+main{height:calc(100vh - 71px)}
+aside{width:209px;padding:10px;background:#0a0f13f7;scrollbar-gutter:stable}
+aside h4{margin:11px 0 5px;display:flex;align-items:center;justify-content:space-between;color:#acbdc6;letter-spacing:1.5px}
+#query{padding:6px 7px;background:#060a0d}
+#browse{color:#ffe19d;border-color:#5b4b27;background:#231e12;gap:6px;padding:4px 6px;margin:7px 0 5px;width:100%}
+#browse:hover{background:#39301a}
+#sync{line-height:1.45;font-variant-numeric:tabular-nums;color:#afbec7}
+#questFilter,#shotZoom,#lootType{background:#11181e;color:#d2dfe5;font-size:12px;padding:4px}
+#lootType{width:100%;margin-top:3px}
+#layers{border-block:1px solid var(--line)}
+#layers button{gap:8px;width:100%;border:0;border-left:2px solid transparent;padding:4px 6px;min-height:26px;background:transparent;letter-spacing:.05px;color:#a4b2bb}
+#layers button[aria-pressed=true]{color:#eef4f6;border-left-color:var(--tone);background:#131d23}
+#layers button:hover,#results button:hover{background:#22303a}
+#layers i{width:18px;height:17px;color:var(--tone)}#layers em{display:grid;place-items:center;width:13px;height:13px;border:1px solid #53626b}
+#layers button[aria-pressed=true] em{background:#91e2c5;color:#06191a;border-color:transparent}
+#layers small{font:11px Consolas;color:#a6b6be}
+#legend,#defaults{width:auto;padding:1px 4px;color:#b8cbd2;font-size:11px;letter-spacing:0;border:1px solid #303d44}
+#roster{margin-top:7px;color:#dcacaa}
+#follow,#floorFollow,#trail{padding:3px 5px;gap:4px;border:1px solid #333e45;color:#b6c2ca}
+#follow.on,#floorFollow.on,#trail.on{color:#91e6cb;border-color:#25473e}
+#tools{padding:3px;background:#0b1014ee;gap:2px}
+#tools button{display:grid;place-items:center;border:1px solid transparent;height:32px;width:34px;background:#11191e;color:#d7e1e7}
+#tools button:hover{background:#27383f;color:#fff}#tools button.on{color:var(--mint);border-color:#59b895}
+#tools #toggle,#tools #fit{margin-bottom:4px}
+#info{background:#080d12ed;max-width:52%;text-align:center}
+#tip{background:#070c10fa;border-color:#48545c;padding:9px 11px;z-index:3;max-width:min(350px,85vw);white-space:normal;line-height:1.5}
+#tip b{color:inherit}#tip small{display:block;color:#bfccd4}#tip .hint{border-top:1px solid #314047;padding-top:5px;margin-top:6px;color:var(--mint)}
+.tipRow,.keyRow{display:flex;align-items:center;gap:7px}
+.tipRow:not(:first-child){margin-top:7px}.tipRow svg,.keyRow svg{flex:none}
+.keyRow{padding:4px 3px;border-bottom:1px solid var(--line);color:#d2e3eb}
+#card{right:61px;padding:12px;background:#0b1115fa}
+#card button.close{width:26px;text-align:center;padding:2px;font-size:17px}
+#card h2{line-height:1.3}#card label{cursor:pointer}#card label:hover{background:#24323d}
+#results button{border-bottom:1px solid var(--line);line-height:1.4}
+tbody tr:hover{background:#19252b}
+@media(max-width:1060px){header #watch,strong{display:none}header{padding:0 6px;gap:4px}header nav{margin:0;padding-right:4px}header nav button{padding:4px 5px}}
+@media(max-width:760px){#card{right:5px;width:min(92vw,360px)}aside{width:186px}#info{display:none}#details{display:none}}
+
+
+
+#edgeWrap{position:absolute;inset:0;pointer-events:none}
+#edgeWrap button{display:grid;grid-template-columns:22px minmax(0,1fr);grid-template-rows:15px 13px;align-items:center;column-gap:5px;pointer-events:auto;position:absolute;height:34px;padding:2px 5px;text-align:left;border:1px solid #40524c;border-left:2px solid var(--exit);background:#07100ff2;box-shadow:0 2px 4px #0007;color:var(--exit)}
+#edgeWrap button:hover,#edgeWrap button.chosen{background:#142a28;border-color:var(--exit)}
+#edgeWrap span{display:grid;grid-row:1/3;place-items:center;width:20px;height:20px}
+#edgeWrap strong,#edgeWrap small{font-size:11px;letter-spacing:0;margin:0;line-height:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#edgeWrap small{color:#cedad9;font-size:10px;font-variant-numeric:tabular-nums}
+#edgeToggle,#edgeQuests{display:inline-flex;width:fit-content;padding:3px 5px;margin:3px 2px 3px 0;border:1px solid #33443e;font-size:11px}
+#edgeQuests.on{color:#b0fa68;background:#1b2913;border-color:#4b6734}
+#edgeWrap button.questEdge{background:#111909f7;border-left:3px solid var(--exit)}
+#edgeWrap .questEdge strong:before{content:'!';display:inline-block;background:var(--exit);color:#162012;text-align:center;width:11px;line-height:12px;margin-right:4px}
+#edgeWrap .questEdge:hover,#edgeWrap .questEdge.chosen{background:#25391b;border-color:var(--exit)}
+#card .keyQuote{display:grid;grid-template-columns:100px 1fr;align-items:center;gap:12px;background:#101b20;padding:7px;margin-top:9px;border:1px solid #293d46}
+#card .keyQuote img{height:96px;width:96px;margin:0;background:#080e12}
+#card .keyQuote b{display:block;font-size:18px;line-height:1.5;color:#87f0c9}
+#card .keyQuote small,#card #contextDistance{display:block;line-height:1.5}
+#contextDistance{color:#8dddff;margin:5px 0}
+#card .roomInfo ul{padding:0 0 0 18px;margin:6px 0}
+#card .roomInfo li{margin:4px 0}#card .roomInfo li::marker{color:#8cdab8}
+</style>
+<dialog id="viewer" onclick="this.close()"><img alt="" referrerpolicy="no-referrer"></dialog>
+<dialog id="sheet" onclick="this.close()" style="background:#10171b;border:1px solid #415865;padding:6px;cursor:zoom-out"><canvas style="width:auto;height:auto;max-width:86vw;max-height:84vh;cursor:zoom-out"></canvas></dialog><header><strong><b>◈</b> RaidScope <b>PvE</b></strong><nav><button class="on">Map</button><button>Market</button><button>Ammo</button></nav><button id="auto" title="Follow map loads from Tarkov logs">Auto</button><select id="map"></select><select id="floor"></select><span style="flex:1"></span><small id="watch"></small><button id="latest">Load latest</button><button id="reset">New raid</button></header>
+<main><canvas></canvas><div id="edgeWrap" aria-label="Off-screen quests and extractions"></div>
+<aside><input id="query" placeholder="Quest, key, exit, boss…" type="search"><div id="results"></div><button id="browse">! PvE journal</button><select id="questFilter" aria-label="Quest markers"><option value="Open">Hide completed quests</option><option value="Active">Active quests only</option><option value="All">All quest markers</option></select><small id="sync">Reading PvE logs…</small><h4>LAYERS <button id="legend">Icon key</button><button id="defaults" title="Restore default layers">Reset</button></h4><div id="layers"></div><div id="roster"></div><div id="plans"></div><h4>RAID</h4><button id="follow" class="on">◎ Follow screenshots</button><button id="floorFollow" class="on">↕ Follow player floor</button><button id="edgeToggle" title="Show off-screen exits from enabled layers, relative to your last screenshot"></button><button id="trail" class="on">⌁ Movement trail</button><p class="muted" id="stats"></p><small>↑ above · ↓ below · = similar height. M main · B basement. Relative to your last screenshot. Hover for elevation. Right-click to set or move a waypoint. Right-click it again to remove.</small></aside>
+<div id="tools"><button id="toggle">Layers</button><button id="plus">＋</button><button id="minus">−</button><button id="fit">Fit</button><button id="recenter"></button><button id="ruler">Ruler</button><button id="clear">Clear</button></div>
+<div id="info">Select your map, then take an in-game screenshot.</div><div hidden id="tip"></div>
+<div id="card" hidden></div><section hidden><div class="row"><input id="search" type="search" placeholder="Search items or caliber…"><button id="stars">★ Saved</button><button id="refresh">Refresh prices</button><small id="date"></small></div><p class="muted" id="summary"></p><table><thead></thead><tbody></tbody></table></section>
+</main>
+<footer><span id="coords">Waiting for coordinates</span><span id="details">Scroll to zoom · Drag to pan · Alt + ↑ / ↓ floors</span><span>Maps by <a target="_blank" href="https://github.com/the-hideout/tarkov-dev-svg-maps">Shebuka</a> · <a target="_blank" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA</a> · <a target="_blank" href="https://tarkov.dev/api">Tarkov.dev</a></span></footer>
+<script type=module>
+const $=s=>document.querySelector(s),by=id=>$('#'+id),get=async k=>{let r=await fetch(k);if(!r.ok)throw Error(r.status);return r.json()},maps=await get('maps.json'),cv=$('main canvas'),c=cv.getContext('2d'),sel=by('map'),fl=by('floor'),msg=by('info'),q=by('query'),tip=by('tip')
+// One vector vocabulary for map pins, the layer list and hover cards.
+const glyphs={
+ exit:'M10 3H3V21H10 M8 12H22 M16 6L22 12 16 18',
+ shared:'M8 3H3V21H8 M8 8H21L17 4 M21 8L17 12 M21 16H8L12 12 M8 16L12 20',
+ scav:'M3 9V4H11V9 M3 9Q7 7 11 9L10 14 7 16 4 14Z M2 21Q7 16 12 21 M14 11H22 M18 7L22 11 18 15',
+ transit:'M3 19H8L15 5H21 M16 2L21 5 18 10 M3 5H8L10 9 M14 16L16 19H21 M17 15L21 19 17 22',
+ skull:'M8 21V17C0 15 1 3 12 3S24 15 16 17V21Z M12 18V21 M7 10L10 11 8 13 7 10 M17 10L14 11 16 13 17 10',
+ key:'M12 10A5.4 5.4 0 1 0 9.5 12.5L18 21H22V17H19V14H16Z M6.5 6.5L7.2 7.2',
+ lock:'M4 10H20V21H4Z M7 10V7A5 5 0 0 1 17 7V10 M12 14V17',
+ quest:'M12 5V14 M12 18.5V19',
+ spawn:'M12 22C8 17 4 13 4 9A8 8 0 1 1 20 9C20 13 16 17 12 22Z M9 9A3 3 0 1 1 15 9A3 3 0 1 1 9 9',
+ warning:'M12 2L23 21H1Z M12 9V13 M12 17V17.5',
+ sniper:'M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12 M1 12H8 M16 12H23 M12 1V8 M12 16V23',
+ case:'M2 8H22V21H2Z M8 8V4H16V8 M2 13H22 M10 13V15H14V13',
+ med:'M2 5H22V21H2Z M8 5V2H16V5 M8 13H16 M12 9V17',
+ pc:'M2 4H22V17H2Z M12 17V21 M7 21H17',
+ safe:'M3 3H21V21H3Z M6 12A4 4 0 1 0 14 12A4 4 0 1 0 6 12 M18 9V15 M10 11V13',
+ ammo:'M4 20V8L7 3 10 8V20Z M14 20V8L17 3 20 8V20Z M4 15H10 M14 15H20',
+ cache:'M3 9L12 4 21 9 12 14Z M3 14L12 19 21 14 M3 19L12 23 21 19',
+ bag:'M4 9H20L22 20H2Z M8 10V6A4 4 0 0 1 16 6V10 M7 10V20 M17 10V20',
+ tools:'M13 5L17 9 21 5Q24 14 15 14L7 22 3 18 11 10Q10 6 13 5Z',
+ drawer:'M3 3H21V21H3Z M3 12H21 M10 7H14 M10 16H14',
+ cash:'M3 6H21V18H3Z M9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12 M6 11V13 M18 11V13',
+ coat:'M8 3L12 7 16 3 22 8 19 12 17 10V21H7V10L5 12 2 8Z M12 7V21',
+ crate:'M3 4H21V20H3Z M4 5L20 19 M20 5L4 19',
+ train:'M5 3H19V17H5Z M5 11H19 M12 4V11 M8 14V14.4 M16 14V14.4 M8 17L4 22 M16 17L20 22 M6 20H18',
+ car:'M3 11L6 5H18L21 11V18H3Z M3 11H21 M6 18V21 M18 18V21 M7 14V15 M17 14V15',
+ co:'M3 8A4 4 0 1 0 11 8A4 4 0 1 0 3 8 M13 8A4 4 0 1 0 21 8A4 4 0 1 0 13 8 M1 20Q7 10 13 20 M11 20Q17 10 23 20',
+ check:'M4 12L10 18 21 5',minus:'M5 12H19',plus:'M5 12H19 M12 5V19',
+ fit:'M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15',
+ ruler:'M2 16L16 2 22 8 8 22Z M6 12L9 15 M10 8L13 11 M14 4L17 7',
+ layers:'M2 7L12 2 22 7 12 12Z M2 12L12 17 22 12 M2 17L12 22 22 17',
+ clear:'M5 5L19 19 M5 19L19 5',
+ locate:'M12 2L21 21 12 17 3 21Z',book:'M3 4H10L12 6 14 4H21V20H14L12 22 10 20H3Z M12 6V22',
+ refresh:'M21 10A9 9 0 0 0 5 6L3 9 M3 3V9H9 M3 14A9 9 0 0 0 19 18L21 15 M15 15H21V21'
+}
+const paths=Object.fromEntries(Object.entries(glyphs).map(([name,path])=>[name,new Path2D(path)]))
+const kinds={Tasks:['quest','#ffd365','Quests'],Keys:['key','#96d5ff','Locked rooms'],Boss:['skull','#ff8179','Boss areas'],PMC:['exit','#64edbe','PMC exits'],SHARED:['shared','#b0ea90','Shared exits'],SCAV:['scav','#81c6ff','Scav exits'],Transit:['transit','#ccb2ff','Transits'],Danger:['warning','#ff946b','Hazards'],Spawn:['spawn','#ffc382','Player spawns'],Locks:['lock','#ddbd93','Padlocks'],Loot:['case','#c0d7ea','Loot containers']}
+function svgIcon(name,size=16){
+ return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(name==='quest'?4:2.1)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[name]+'"/></svg>'
+}
+const lootTypes=[[/med/i,'med','Medical'],[/pc block/i,'pc','Computers'],[/safe/i,'safe','Safes'],[/ammo|grenade|weapon/i,'ammo','Weapons & ammo'],[/cache|stash/i,'cache','Caches'],[/duffle|suitcase/i,'bag','Bags & cases'],[/tool|technical/i,'tools','Tools & parts'],[/drawer/i,'drawer','Drawers'],[/register/i,'cash','Registers'],[/jacket/i,'coat','Jackets'],[/body|dead/i,'skull','Bodies'],[/.*/,'crate','Other crates']]
+function lootType(t){return lootTypes.find(([re])=>re.test(t))}
+function markerStyle(p){
+ const [k,t]=p
+ let [icon,color,title]=kinds[k]
+ if(k==='Tasks')color=({Active:'#b0fa68',Completed:'#bdc7ce',Failed:'#ff957b'})[status(p[6].id)]||color
+ if(k==='Loot')icon=lootType(t)[1]
+ if(k==='Danger'&&/sniper/i.test(t))icon='sniper'
+ if(['PMC','SHARED','SCAV'].includes(k)){
+  if(/co[- ]?op/i.test(t))icon='co'
+  else if(/armored train/i.test(t))icon='train'
+  else if(/v-ex|vehicle|taxi/i.test(t))icon='car'
+ }
+ return {icon,color,title}
+}
+let lootFilter=localStorage.lootFilter||'all'
+function pin(p,u,v,count){
+ const {icon,color}=markerStyle(p),k=p[0],r=k==='Tasks'?13:['Loot','Spawn'].includes(k)?9:11
+ c.save();c.translate(Math.round(u),Math.round(v))
+ c.lineJoin='round';c.lineCap='round'
+ c.beginPath()
+ if(k==='Tasks'){c.moveTo(0,-15);c.lineTo(14,0);c.lineTo(0,15);c.lineTo(-14,0);c.closePath()}
+ else c.rect(-r,-r,2*r,2*r)
+ c.lineWidth=3;c.strokeStyle='#05090d';c.stroke()
+ const bright=['Tasks','Boss','PMC','SHARED','SCAV','Danger','Transit'].includes(k)
+ c.fillStyle=bright?color:'#0a161e';c.fill()
+ if(!bright){c.strokeStyle=color;c.lineWidth=1.3;c.stroke()}
+ c.save();let ratio=(k==='Tasks'?20:r*1.55)/24
+ c.scale(ratio,ratio);c.translate(-12,-12)
+ c.strokeStyle=bright?'#09141a':color;c.lineWidth=icon==='quest'?4:2.55;c.stroke(paths[icon]);c.restore()
+ if(k==='Tasks'){
+  let lev=pointLevel(p),rel=relative(p)
+  if(rel){c.fillStyle=rel.color;c.fillRect(-30,-9,16,18);c.fillStyle='#05090f';c.font='bold 16px Segoe UI';c.fillText(rel.symbol,-22,0)}
+  if(!p[6]?.approx&&!['Floor unknown','Elevation only'].includes(lev.name)){
+   c.fillStyle='#081016';c.fillRect(8,-19,17,15)
+   c.font='bold 11px Segoe UI';c.fillStyle=color;c.fillText(lev.rank===-1?'B2':(['B','M'][lev.rank]||lev.rank),16,-12)
+  }
+ }
+ if(count>1){
+  let w=count>99?23:count>9?17:13
+  c.fillStyle='#f1f6f8';c.fillRect(5,5,w,13);c.fillStyle='#091217';c.font='bold 10px Segoe UI';c.fillText(count,5+w/2,11)
+ }
+ c.restore()
+}
+function drawPins(){
+ const clusters=[],grid=new Map(),names=[],taken=[],points=[]
+ const critical=new Set(['PMC','SHARED','SCAV','Transit','Boss','Tasks'])
+ marks=[]
+ if(focused?.[0]==='Tasks'&&!visibleQuest(focused))focused=target=null
+ for(let p of m.points){
+  let [k,t,a,b,z,poly]=p
+  if(k==='Tasks'&&!visibleQuest(p))continue
+  if(p!==focused&&(!active.has(k)||k==='Loot'&&lootFilter!=='all'&&lootType(t)[1]!==lootFilter))continue
+  let [u,v]=screen([a,b])
+  if(poly.length)path(poly.map(screen),kinds[k][1],1,true)
+  if(u<-15||v<-15||u>W+15||v>H+15)continue
+  let priority=p===focused?0:({Tasks:1,PMC:2,SHARED:2,SCAV:2,Boss:3,Transit:4,Danger:5,Keys:6,Locks:7,Spawn:8,Loot:9})[k]
+  points.push({u,v,p,priority})
+ }
+ points.sort((a,b)=>a.priority-b.priority)
+ for(let {u,v,p} of points){
+  let i=Math.floor(u/32),j=Math.floor(v/32),winner=null,d=Infinity
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+   for(let group of grid.get(a+','+b)||[]){
+    let dist=Math.max(Math.abs(group.u-u),Math.abs(group.v-v))
+    if(dist<d&&dist<(group.list[0][0]==='Tasks'?27:22)){winner=group;d=dist}
+   }
+  }
+  if(winner&&winner.list[0][0]!==p[0]&&critical.has(p[0])){
+   let free=null
+   for(let radius of [34,49,64]){
+    for(let n=0;n<12;n++){
+     let a=u+radius*Math.cos(n*Math.PI/6),b=v+radius*Math.sin(n*Math.PI/6)
+     if(a<14||b<14||a>W-14||b>H-14)continue
+     if(clusters.every(g=>Math.max(Math.abs(g.u-a),Math.abs(g.v-b))>=(g.list[0][0]==='Tasks'?33:25))){free=[a,b];break}
+    }
+    if(free)break
+   }
+   if(free){
+    path([[u,v],free],'#080e10',4);path([[u,v],free],markerStyle(p).color,1.5)
+    ;[u,v]=free;i=Math.floor(u/32);j=Math.floor(v/32);winner=null
+   }
+  }
+  if(winner){winner.list.push(p);continue}
+  let key=i+','+j,g={u,v,list:[p]}
+  if(!grid.has(key))grid.set(key,[])
+  grid.get(key).push(g);clusters.push(g)
+ }
+ for(let {u,v,list} of clusters){
+  marks.push([u,v,list])
+  taken.push([u-14,v-16,u+(list.length>1?24:14),v+17])
+ }
+ let pos=history.at(-1)
+ if(pos){let [a,b]=screen(pos);taken.push([a-22,b-22,a+22,b+22])}
+ for(let {u,v,list} of clusters.reverse()){
+  let p=list[0],k=p[0]
+  c.globalAlpha=isEnd()&&pointLevel(p).layer!==fl.value ? .56 : 1
+  pin(p,u,v,list.length);c.globalAlpha=1
+  if(p!==focused&&(['PMC','SHARED','SCAV','Transit','Boss'].includes(k)||scale>base*2.5&&k==='Tasks')){
+   names.push([u,v,k==='Tasks'?journal[p[6].id].title:p[1],markerStyle(p).color])
+  }
+ }
+ c.font='600 11px Segoe UI'
+ for(let [u,v,t,color] of names.reverse()){
+  let w=c.measureText(t).width/2+5
+  for(let [a,b] of [[u,v-27],[u,v+28],[u+w+18,v],[u-w-18,v]]){
+   if(a-w<0||a+w>W||b<10||b>H-10||taken.some(([l,top,r,bot])=>a+w>l&&a-w<r&&b+10>top&&b-10<bot))continue
+   label(t,a,b,color);taken.push([a-w,b-10,a+w,b+10]);break
+  }
+ }
+}
+
+
+let active=new Set(JSON.parse(localStorage.layers2||'["PMC","SHARED","Boss","Keys","Tasks"]')),m,img,W,H,x,y,scale,base,w,h,history=[],seen=0,last=[],drag,marks=[],target,line=[],focused,version=0,ready=false
+function button(parent,label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b}
+const on=id=>by(id).classList.contains('on'),toggle=id=>by(id).classList.toggle('on')
+let atlas=null
+const isEnd=()=>m.art==='end-of-the-line'
+function building(a,b){
+ return m.plans?.find(({box:[west,east,north,south]})=>a>=west&&a<=east&&b>=north&&b<=south)
+}
+function levelAt(a,b,z){
+ if(m.plans){
+  const place=building(a,b),fallback={rank:1,name:'Elevation only',layer:m.layers[0]}
+  if(!place)return fallback
+  let i=place.heights.findIndex(top=>z<top)
+  if(i===-1||z<place.heights[0]-6)return fallback
+  let rank=place.start+i,lev=m.levels.find(l=>l.rank===rank)||{rank:1,name:'Main',layer:m.layers[0]}
+  return {...lev,place:place.name,name:place.name+' · '+lev.name}
+ }
+ const main={rank:1,name:m.levels.length?'Main':'Floor unknown',layer:m.layers[0]}
+ let result=main,priority=-1
+ for(let lev of m.levels)for(let zone of lev.zones){
+  if(z<zone.height[0]||z>=zone.height[1])continue
+  if(zone.bounds&&!zone.bounds.some(([[x1,y1],[x2,y2]])=>a>=Math.min(x1,x2)&&a<=Math.max(x1,x2)&&b>=Math.min(y1,y2)&&b<=Math.max(y1,y2)))continue
+  let score=(zone.bounds?10:0)+lev.rank
+  if(score>priority){priority=score;result=lev}
+ }
+ return result
+}
+function pointLevel(p){
+ return levelAt(p[2],p[3],p[4])
+}
+function relative(p){
+ if(p[6]?.approx)return null
+ let pos=history.at(-1)
+ if(!pos)return null
+ let player=levelAt(...pos),goal=pointLevel(p),dy=p[4]-pos[2],diff=goal.rank-player.rank
+ let floors=(goal.place&&goal.place===player.place)||(m.art==='factory'||m.art==='night-factory')||(!m.plans&&!isEnd()&&m.levels.length&&distanceNum(pos,p)<32)
+ let dir=floors?Math.sign(diff):Math.abs(dy)<2?0:Math.sign(dy)
+ let symbol=dir>0?'↑':dir<0?'↓':'='
+ let desc=floors?(dir===0?'Same floor':Math.abs(diff)+' floor'+(Math.abs(diff)===1?'':'s')+(dir>0?' above':' below')):dir===0?'Similar elevation':Math.abs(dy).toFixed(1)+' m '+(dir>0?'higher':'lower')
+ return {symbol,desc,color:dir>0?'#89e3ff':dir<0?'#ffb37b':'#d8e7ea'}
+}
+function distanceNum(pos,p){return Math.hypot(pos[0]-p[2],pos[1]-p[3])}
+function heightText(p){
+ if(p[6]?.approx)return 'Approximate area · height unknown'
+ let l=pointLevel(p),delta=relative(p)
+ return l.name+' · Y '+p[4]+(delta?' · '+delta.symbol+' '+delta.desc:'')
+}
+function setPlans(){
+ let panel=by('plans');panel.replaceChildren()
+ if(!m.reference)return
+ el('h4',isEnd()?'END OF THE LINE':'LIGHTHOUSE FLOORS',panel)
+ if(isEnd()){
+  el('div','Coordinate grid · No wall data. Bright points are in the selected height band.',panel)
+  button(panel,'Wiki floor plan ↗',()=>{let d=by('viewer');d.querySelector('img').src=m.reference;d.querySelector('img').alt='End of the Line · wiki reference only';d.showModal()})
+  for(let p of m.points.filter(p=>['SHARED','Transit','Keys'].includes(p[0])))button(panel,p[1]+' · Y '+p[4],()=>focusPoint(p))
+  for(let [name,url] of [['Interactive map ↗','https://tarkov.help/en/map/end-of-the-line'],['Wiki ↗','https://escapefromtarkov.fandom.com/wiki/End_of_the_Line']]){
+   let a=el('a',name,panel);a.href=url;a.target='_blank';a.rel='noreferrer'}
+  return
+ }
+ let select=el('select','',panel)
+ select.add(new Option('Zoom to a building…',''))
+ for(let place of m.plans)select.add(new Option(place.name,place.name))
+ select.onchange=()=>{
+  let place=m.plans.find(p=>p.name===select.value);if(!place)return
+  let [a,b,d,e]=place.box
+  scale=Math.min(base*55,(H-120)/(e-d),(W-335)/(b-a))
+  center([(a+b)/2,(d+e)/2]);if(!place.images[fl.value]){fl.selectedIndex=0;floor()}draw()
+ }
+ let note=el('div','Loading floor plans…',panel)
+ let a=el('a','Jindouz · Wiki map ↗',panel);a.href='https://escapefromtarkov.fandom.com/wiki/File:Jindouz_Lighthouse_Map_V1.png';a.target='_blank';a.rel='noreferrer'
+ atlas=new Image();atlas.referrerPolicy='no-referrer'
+ atlas.onload=()=>{note.textContent='Approximate alignment · Click for reference sheets';draw()}
+ atlas.onerror=()=>{note.textContent='Plans offline · Height tracking still works'}
+ atlas.src=m.reference
+ for(let [name,area] of Object.entries(m.sheets))button(panel,name,()=>{
+  if(!atlas?.naturalWidth){a.click();return}
+  let d=by('sheet'),v=d.querySelector('canvas');v.width=area[2];v.height=area[3]
+  v.getContext('2d').drawImage(atlas,...area,0,0,v.width,v.height)
+  d.showModal()
+ })
+}
+function drawPlans(){
+ if(!m.plans)return
+ for(let place of m.plans){
+  let [a,b,d,e]=place.box,[u,v]=screen([b,d]),ww=(b-a)*scale,hh=(e-d)*scale,clip=place.images[fl.value]
+  if(u+ww<0||u>W||v+hh<0||v>H||!clip)continue
+  if(place.insetOnly&&fl.selectedIndex)continue
+  if(atlas?.naturalWidth){
+   c.imageSmoothingEnabled=false;c.drawImage(atlas,...clip,u,v,ww,hh);c.imageSmoothingEnabled=true
+  }
+  c.strokeStyle='#f2d18d';c.lineWidth=1;c.strokeRect(u,v,ww,hh)
+  if(scale>base*2.2)label(place.name+' · '+fl.selectedOptions[0].text,u+ww/2,v-11,'#ffe4a3')
+ }
+}
+function grid(){
+ c.fillStyle='#101920';c.fillRect(x,y,w*scale,h*scale)
+ for(let u=-220;u<=120;u+=20){
+  let [a,b]=screen([u,-140]);path([[a,b],[a,b+h*scale]],u===0?'#477079':'#24333c',1)
+  if(scale>1.2&&u%40===0)label('X '+u,a,b+12,'#91b1c2')
+ }
+ for(let v=-120;v<=240;v+=20){
+  let [a,b]=screen([130,v]);path([[a,b],[a+w*scale,b]],v===0?'#477079':'#24333c',1)
+  if(scale>1.2&&v%40===0)label('Z '+v,a+23,b,'#91b1c2')
+ }
+ for(let p of m.points){
+  if(!['Spawn','Locks'].includes(p[0])||active.has(p[0]))continue
+  let [u,v]=screen([p[2],p[3]])
+  c.globalAlpha=pointLevel(p).layer===fl.value?1:.28
+  c.fillStyle=p[0]==='Spawn'?'#759aab':'#ae9475';c.fillRect(u-2,v-2,4,4);c.globalAlpha=1
+ }
+ label('END OF THE LINE  /  '+fl.selectedOptions[0].text+'  /  COORDINATE GRID',x+w*scale/2,y+h*scale-16,'#b4cddb')
+}
+function showLevel(level){
+ if(!m.levels.length)return
+ let layer=level.layer||m.layers[0]
+ if(fl.value!==layer){fl.value=layer;floor()}
+}
+function followLevel(){
+ let pos=history.at(-1)
+ if(pos&&on('floorFollow'))showLevel(levelAt(...pos))
+}
+by('floorFollow').onclick=()=>{toggle('floorFollow');followLevel()}
+function project([a,b]){let [[x0,z0],[x1,z1]]=m.bounds;return m.rot===90?[z1-b,x0-a]:[x0-a,b-z0]}
+function screen(p){let [u,v]=project(p);return [x+scale*u,y+scale*v]}
+function fit(){let left=$('aside').hidden?12:249;base=Math.min((W-left-110)/w,(H-80)/h);scale=Math.max(.1,base);x=left+(W-left-96-w*scale)/2;y=(H-h*scale)/2;draw()}
+function resize(){W=cv.clientWidth;H=cv.clientHeight;let d=devicePixelRatio;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);fit()}
+function zoom(f,a=W/2,b=H/2){let s=Math.max(base*.6,Math.min(base*60,scale*f));x=a-(a-x)*s/scale;y=b-(b-y)*s/scale;scale=s;draw()}
+function center(p){let [u,v]=project(p);x=(W+($('aside').hidden?0:150))/2-u*scale;y=H/2-v*scale}
+const shotZoom=document.createElement('select')
+shotZoom.id='shotZoom'
+shotZoom.setAttribute('aria-label','Zoom on screenshot')
+shotZoom.style.cssText='width:100%;margin:2px 0 4px'
+for(let [value,title] of [['4','Wide'],['8.3','Street'],['15','Close'],['keep','Keep current'],['save','Save current…']])
+ shotZoom.add(new Option('Zoom · '+title,value))
+by('follow').after(shotZoom)
+let customZoom=Number(localStorage.raidZoomCustom)
+if(customZoom>0)shotZoom.add(new Option('Zoom · Custom','custom'))
+shotZoom.value=localStorage.raidZoom||'8.3'
+if(!shotZoom.value)shotZoom.value='8.3'
+function frameShot(pos){
+ if(!on('follow'))return
+ const preset=shotZoom.value
+ if(preset!=='keep')scale=Math.min(base*60,Math.max(base,preset==='custom'?customZoom:Number(preset)))
+ const [u,v]=project(pos)
+ const left=$('aside').hidden?0:$('aside').getBoundingClientRect().right
+ const right=(card.hidden?by('tools'):card).getBoundingClientRect().left
+ x=(left+right)/2-u*scale
+ y=H/2-v*scale
+}
+shotZoom.onchange=()=>{
+ if(shotZoom.value==='save'){
+  localStorage.raidZoomCustom=customZoom=scale
+  if(!shotZoom.querySelector('[value="custom"]'))shotZoom.add(new Option('Zoom · Custom','custom'))
+  shotZoom.value='custom'
+ }
+ localStorage.raidZoom=shotZoom.value
+ if(history.length){frameShot(history.at(-1));draw()}
+}
+async function floor(){
+ if(isEnd()){++version;draw();return}
+ let n=++version,doc=new DOMParser().parseFromString(await (await fetch(m.art+'.svg')).text(),'image/svg+xml'),svg=doc.documentElement
+ for(let g of svg.children)if(g.localName==='g'&&g.id){
+ let base=g.id===m.layers[0]||g.dataset.keepWithGroup===m.layers[0]
+ if(!base&&g.id!==fl.value)g.style.display='none'
+ else if(base&&fl.selectedIndex)g.style.opacity=m.plans?'.68':'.25'
+ else g.style.display='inline'}
+ svg.setAttribute('width',w*3);svg.setAttribute('height',h*3);svg.setAttribute('preserveAspectRatio','none')
+ let pic=new Image(),url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}))
+ pic.src=url;await pic.decode();URL.revokeObjectURL(url);if(n===version){img=pic;draw()}
+}
+function layers(){
+ let list=by('layers');list.replaceChildren()
+ for(let [k,[icon,color,title]] of Object.entries(kinds)){
+  let all=m.points.filter(p=>p[0]===k)
+  if(!all.length)continue
+  let count=k==='Tasks'?all.filter(visibleQuest).length:all.length
+  let enabled=active.has(k)
+  let b=button(list,'',()=>{
+   enabled?active.delete(k):active.add(k)
+   if(enabled&&focused?.[0]===k){target=focused=null}
+   localStorage.layers2=JSON.stringify([...active]);layers();draw()
+   by('layer-'+k).focus({preventScroll:true})
+  })
+  b.id='layer-'+k;b.setAttribute('aria-pressed',enabled);b.setAttribute('aria-label',title+' · '+count)
+  b.style.setProperty('--tone',color)
+  b.innerHTML='<i>'+svgIcon(icon)+'</i><span>'+title+'</span><small>'+count+'</small><em>'+(enabled?svgIcon('check',13):'')+'</em>'
+  if(k==='Loot'&&enabled){
+   let select=el('select','',list);select.id='lootType';select.setAttribute('aria-label','Filter loot containers')
+   select.add(new Option('All containers','all'))
+   for(let [,key,name] of lootTypes){
+    let n=all.filter(p=>lootType(p[1])[1]===key).length
+    select.add(new Option(name+' · '+n,key))
+   }
+   select.value=lootFilter
+   select.onchange=()=>{localStorage.lootFilter=lootFilter=select.value;if(focused?.[0]==='Loot')target=focused=null;draw()}
+  }
+ }
+}
+function setupUI(){
+ for(let [id,name,text] of [['toggle','layers','Show or hide layers'],['plus','plus','Zoom in'],['minus','minus','Zoom out'],['fit','fit','Fit entire map'],['ruler','ruler','Measure between two points'],['clear','clear','Clear waypoint and ruler'],['recenter','locate','Center on last screenshot']]){
+  let b=by(id);b.innerHTML=svgIcon(name,17);b.title=text;b.setAttribute('aria-label',text)
+ }
+ by('map').setAttribute('aria-label','Raid map');fl.setAttribute('aria-label','Map floor')
+ q.setAttribute('aria-label','Find objectives, exits, keys or loot')
+ by('recenter').onclick=()=>{let pos=history.at(-1);if(!pos){msg.textContent='Take a screenshot or use Load latest.';return}center(pos);draw()}
+ by('defaults').onclick=()=>{active=new Set(['PMC','SHARED','Keys','Tasks','Boss']);localStorage.layers2=JSON.stringify([...active]);localStorage.lootFilter=lootFilter='all';focused=target=null;layers();draw()}
+ by('toggle').setAttribute('aria-expanded','true')
+ by('browse').innerHTML=svgIcon('book')+'Quest journal'
+ by('browse').title='View quest progress and objectives'
+ by('legend').onclick=()=>{
+  openCard('MAP KEY')
+  el('h2','Reading the map')
+  el('p','Select a numbered pin to inspect the group. Zoom in to separate nearby locations.')
+  for(let [key,name] of Object.entries({quest:'Quest objective',exit:'PMC exit',shared:'Shared exit',scav:'Scav exit',co:'Co-op extraction',car:'Vehicle extraction',train:'Armored train',transit:'Transit to another map',key:'Locked room',lock:'Padlock',skull:'Boss area or body loot',warning:'Minefield or hazard',sniper:'Sniper hazard',spawn:'Player spawn',...Object.fromEntries(lootTypes.map(([,id,name])=>[id,name]))})){
+   let row=el('div','',card);row.className='keyRow';row.innerHTML=svgIcon(key,17)+'<span>'+name+'</span>'
+   if(key==='skull')row.lastChild.textContent='Boss area (red) or body (gray)'
+  }
+  el('h4','EDGE QUESTS & EXITS')
+  el('p','Turn Edge quests and Edge exits on or off separately under Raid. Green ! labels show unchecked active objectives. The pointer shows direction across the map. The second line compares height to your last position.')
+  el('p','Zoom in after a screenshot to see exits from enabled layers. Arrows point from your last position. Clock directions use your last facing, with 12 straight ahead. Click an exit for details.')
+  el('h4','QUEST BADGES')
+  el('p','Green marks active quests. M means Main, B means Basement and numbers indicate other levels. Arrows compare height to your last screenshot. An equals sign indicates similar height.')
+ }
+}
+function showTip(pts,e){
+ tip.replaceChildren()
+ for(let p of pts.slice(0,3)){
+  let {icon,color,title}=markerStyle(p),row=el('div','',tip)
+  row.className='tipRow';row.style.color=color;row.innerHTML=svgIcon(icon,16)
+  el('b',p[0]==='Tasks'?journal[p[6].id].title:p[1],row)
+  let pos=history.at(-1)
+  el('small',title+' · '+heightText(p)+(pos?' · '+distance(pos,p.slice(2,4))+' away':''),tip)
+ }
+ if(pts.length>1)el('div',pts.length+' nearby · Click to inspect',tip).className='hint'
+ tip.hidden=false
+ tip.style.left=Math.max(3,Math.min(W-tip.offsetWidth-5,e.offsetX+17))+'px'
+ tip.style.top=Math.max(3,Math.min(H-tip.offsetHeight-5,e.offsetY+14))+'px'
+}
+
+
+function reset(){card.hidden=true;tip.hidden=true;history=[];line=[];focused=target=null;q.value='';by('results').replaceChildren();msg.textContent='Take an in-game screenshot or load the latest one.';by('coords').textContent='Waiting for coordinates';fit()}
+function change(){localStorage.map=sel.value;m=maps[sel.value];img=null;fl.replaceChildren();for(let l of m.layers)fl.add(new Option(m.levels.find(lev=>lev.layer===l)?.name||'Main',l))
+ fl.disabled=m.layers.length===1;by('floorFollow').hidden=!m.levels.length
+ by('floorFollow').classList.add('on')
+ let [[a,b],[d,e]]=m.bounds;w=a-d;h=e-b;if(m.rot===90)[w,h]=[h,w]
+ 
+ by('roster').textContent=m.roster.length?'Boss roster · '+[...new Set(m.roster)].join(', '):''
+ by('stats').textContent=m.minutes+' min · '+m.players+' players';setPlans();layers();reset();resize();floor()}
+for(let k of Object.keys(maps).sort())sel.add(new Option(maps[k].name,k))
+sel.value=localStorage.map||'factory';sel.onchange=()=>{change();autoUI()};fl.onchange=()=>{by('floorFollow').classList.remove('on');floor()};window.onresize=resize
+function path(pts,color,size=2,fill=false){c.beginPath();for(let p of pts)c.lineTo(...p);c.strokeStyle=color;c.lineWidth=size;c.stroke();if(fill){c.fillStyle=color+'44';c.fill()}}
+function label(t,a,b,color='#fff'){c.font='600 11px Segoe UI';let l=c.measureText(t).width;c.fillStyle='#07090bf5';c.fillRect(a-l/2-3,b-8,l+6,16);c.fillStyle=color;c.fillText(t,a,b)}
+const exits=new Set(['PMC','SCAV','SHARED'])
+const edgeWrap=by('edgeWrap'),edgeToggle=by('edgeToggle')
+function showEdges(enabled){
+ edgeToggle.classList.toggle('on',enabled)
+ edgeToggle.setAttribute('aria-pressed',String(enabled))
+ edgeToggle.textContent=(enabled?'✓ ':'')+'Edge exits'
+ localStorage.edgeExits=enabled?'on':'off'
+}
+showEdges(localStorage.edgeExits!=='off')
+edgeToggle.onclick=()=>{showEdges(!on('edgeToggle'));drawEdges()}
+const edgeQuests=document.createElement('button')
+edgeQuests.id='edgeQuests'
+edgeQuests.title='Show off-screen active objectives when the Quests layer is enabled'
+edgeToggle.after(edgeQuests)
+function showEdgeQuests(enabled){
+ edgeQuests.classList.toggle('on',enabled)
+ edgeQuests.setAttribute('aria-pressed',String(enabled))
+ edgeQuests.textContent=(enabled?'✓ ':'')+'Edge quests'
+ localStorage.edgeQuests=enabled?'on':'off'
+}
+showEdgeQuests(localStorage.edgeQuests!=='off')
+edgeQuests.onclick=()=>{showEdgeQuests(!on('edgeQuests'));drawEdges()}
+function bearingFrom(pos,p){
+ const [a,b]=project(pos),[u,v]=project([p[2],p[3]])
+ const angle=Math.atan2(u-a,b-v)*180/Math.PI
+ const clock=Math.round((angle-pos[3]+m.rot+720)/30)%12||12
+ return {angle,dx:u-a,dy:v-b,clock}
+}
+function describePosition(p){
+ const pos=history.at(-1)
+ if(!pos)return heightText(p)
+ const d=distanceNum(pos,p),dir=bearingFrom(pos,p)
+ return (d<2?'At your position':Math.round(d)+' m · '+dir.clock+' o’clock')+' · '+heightText(p)
+}
+function drawEdges(){
+ const pos=history.at(-1)
+ const showQuests=on('edgeQuests')&&active.has('Tasks'),showExits=on('edgeToggle')
+ if(!pos||(!showExits&&!showQuests)||scale<=base*1.04){edgeWrap.replaceChildren();return}
+ const L=($('aside').hidden?0:$('aside').getBoundingClientRect().right)+6
+ const R=(card.hidden?by('tools'):card).getBoundingClientRect().left-6
+ const T=7,B=H-40,rw=R-L,rh=B-T
+ if(rw<150||rh<120){edgeWrap.replaceChildren();return}
+ let [cx,cy]=screen(pos)
+ if(cx<L+50||cx>R-50||cy<T+38||cy>B-38){cx=(L+R)/2;cy=(T+B)/2}
+ const candidates=[],groups=new Map()
+ for(let p of m.points){
+  const quest=p[0]==='Tasks'
+  if(quest){
+   if(!showQuests||status(p[6].id)!=='Active'||checked(p))continue
+  }else if(!showExits||!exits.has(p[0])||!active.has(p[0]))continue
+  const [a,b]=screen(p.slice(2,4))
+  if(a>=L&&a<=R&&b>=T&&b<=B)continue
+  const {angle,dx,dy,clock}=bearingFrom(pos,p),d=Math.hypot(dx,dy)
+  if(d<2)continue
+  let key=quest?'q|'+p[2]+'|'+p[3]+'|'+p[4]:'e|'+p[2]+'|'+p[3]
+  if(groups.has(key)){groups.get(key).push(p);continue}
+  let list=[p];groups.set(key,list)
+  let tx=dx===0?Infinity:((dx>0?R:L)-cx)/dx,ty=dy===0?Infinity:((dy>0?B:T)-cy)/dy
+  let side=tx<ty?(dx>0?'right':'left'):(dy>0?'bottom':'top')
+  candidates.push({side,angle,clock,d,list,p,quest,x:cx+dx*Math.min(tx,ty),y:cy+dy*Math.min(tx,ty)})
+ }
+ candidates.sort((a,b)=>Number(b.list.includes(focused))-Number(a.list.includes(focused))||Number(b.quest)-Number(a.quest)||a.d-b.d)
+ const placed=[],cw=Math.min(145,Math.floor(rw/2)-4),ch=34
+ for(let item of candidates){
+  let {side,x:a,y:b}=item,vert=side==='left'||side==='right'
+  let x0=vert?(side==='left'?L:R-cw):Math.min(R-cw,Math.max(L,a-cw/2))
+  let y0=vert?Math.min(B-ch,Math.max(T,b-ch/2)):(side==='top'?T:B-ch)
+  let found=false
+  for(let n=0;n<2*Math.ceil((vert?rh:rw)/(vert?ch:cw))+2;n++){
+   let delta=Math.ceil(n/2)*(n%2?1:-1)*(vert?ch+4:cw+4)
+   let px=Math.max(L,Math.min(R-cw,x0+(vert?0:delta))),py=Math.max(T,Math.min(B-ch,y0+(vert?delta:0)))
+   if(placed.some(t=>Math.abs(t.x-px)<cw+3&&Math.abs(t.y-py)<ch+3))continue
+   placed.push({...item,x:px,y:py});found=true;break
+  }
+  if(!found){
+   // Search the gaps along the same edge before combining different exits.
+   let limit=vert?B-ch:R-cw
+   for(let p=vert?T:L;p<=limit;p+=5){
+    let px=vert?x0:p,py=vert?p:y0
+    if(placed.some(t=>Math.abs(t.x-px)<cw+3&&Math.abs(t.y-py)<ch+3))continue
+    placed.push({...item,x:px,y:py});found=true;break
+   }
+  }
+  if(!found&&placed.length){
+   let same=placed.filter(t=>t.quest===item.quest)
+   let closest=(same.length?same:placed).reduce((a,b)=>Math.cos((a.angle-item.angle)*Math.PI/180)>Math.cos((b.angle-item.angle)*Math.PI/180)?a:b)
+   closest.list.push(...item.list)
+  }
+ }
+ const old=new Map([...edgeWrap.children].map(btn=>[btn.point,btn]))
+ for(let {p,list,x:a,y:b,angle,d,clock} of placed){
+  let btn=old.get(p)
+  if(!btn){
+   btn=button(edgeWrap,'',()=>detail(btn.point,btn.group))
+   btn.point=p
+   btn.innerHTML='<span>'+svgIcon('locate',18)+'</span><strong></strong><small></small>'
+  }
+  old.delete(p);btn.group=list
+  const quest=p[0]==='Tasks',rel=quest?relative(p):null
+  let name=quest?journal[p[6].id].title:p[1]
+  const height=p[6]?.approx?'Area':rel?.symbol==='↑'?'↑ Above':rel?.symbol==='↓'?'↓ Below':rel?.desc==='Same floor'?'= Same floor':'= Similar'
+  let text=Math.round(d)+' m · '+(quest?height:p[0]==='SHARED'?'Shared':p[0])+(list.length>1?'  +'+(list.length-1):'')
+  btn.classList.toggle('questEdge',quest)
+  btn.style.cssText='left:'+Math.round(a)+'px;top:'+Math.round(b)+'px;width:'+cw+'px;--exit:'+markerStyle(p).color
+  btn.firstChild.style.transform='rotate('+angle+'deg)'
+  btn.children[1].textContent=name;btn.children[2].textContent=text
+  btn.title=list.map(i=>i[1]+' · '+describePosition(i)).join('\n')+(quest?'':'\nVerify availability in raid')
+  btn.setAttribute('aria-label',btn.title)
+  btn.classList.toggle('chosen',list.includes(focused))
+ }
+ for(let b of old.values())b.remove()
+}
+new MutationObserver(drawEdges).observe(by("card"),{attributes:true,attributeFilter:['hidden']})
+let keyMeta=null,priceRequest=null,priceTime=0,lookup=null
+async function keyData(){
+ if(!lookup)lookup=Promise.all([get('catalog.json'),get('keyinfo.json'),get('prices.json')]).catch(e=>{lookup=null;throw e})
+ const [items,info,cached]=await lookup
+ catalog??=items;keyMeta??=info;prices??=cached
+}
+async function refreshFlea(){
+ if(Date.now()-priceTime<300000)return true
+ if(!priceRequest)priceRequest=(async()=>{
+  try{prices=await get('refresh')}
+  catch(e){if(e.message!=='429')return false;prices=await get('prices.json')}
+  priceTime=Date.now();if(mode)render();return true
+ })().finally(()=>priceRequest=null)
+ return priceRequest
+}
+function photo(url,alt,parent,backup){
+ let img=el('img','',parent);img.referrerPolicy='no-referrer';img.alt=alt
+ img.onerror=()=>{if(backup){img.src=backup;backup=null}else img.replaceWith(document.createTextNode('Image unavailable'))}
+ img.onclick=()=>{const d=by('viewer');d.querySelector('img').src=img.src;d.querySelector('img').alt=alt;d.showModal()}
+ img.src=url
+ return img
+}
+function outside(text,url,parent){
+ if(!url?.startsWith('https://'))return
+ let a=el('a',text,parent);a.href=url;a.target='_blank';a.rel='noreferrer'
+}
+function nearbyLoot(p,parent){
+ const nearby=m.points.filter(pt=>pt[0]==='Loot'&&Math.abs(p[4]-pt[4])<1.8&&distanceNum(p.slice(2,4),pt)<6)
+ if(!nearby.length)return
+ let counts=new Map()
+ for(let pt of nearby)counts.set(pt[1],(counts.get(pt[1])||0)+1)
+ el('h4','NEAR THE DOOR · WITHIN 6 M',parent)
+ el('small','Approximate locations. May include adjacent rooms.',parent)
+ el('p',[...counts].map(([name,n])=>n+' × '+name).join(' · '),parent)
+}
+async function lockedRoom(p,parent){
+ let title=p[1],extra=p[6],slug=extra.link?.split('/').pop()
+ parent.textContent='Looking up the key…'
+ try{await keyData()}catch{parent.textContent='Key data unavailable. Restart the updated app.';return}
+ if(!parent.isConnected)return
+ let id=Object.keys(catalog).find(i=>slug&&catalog[i][6]===slug)||Object.keys(catalog).find(i=>catalog[i][0]===title)
+ if(!id){parent.textContent='No key item linked to this door.';nearbyLoot(p,parent);return}
+ parent.replaceChildren()
+ let [wiki,img,backup]=keyMeta[id]||[]
+ let row=el('div','',parent);row.className='keyQuote'
+ let art=el('div','',row);photo(img||'https://assets.tarkov.dev/'+id+'-512.webp',title,art,backup||'https://assets.tarkov.dev/'+id+'-icon.webp')
+ let quote=el('div','',row)
+ function priceLabel(message){
+  let rec=prices[id],low=rec?.lastLowPrice
+  quote.replaceChildren()
+  el('small','PvE FLEA · LAST LOW',quote)
+  el('b',catalog[id][7]?'Flea restricted':low?fmt(low)+' ₽':'No listing',quote)
+  if(rec?.avg24hPrice)el('div','24h average · '+fmt(rec.avg24hPrice)+' ₽',quote)
+  if(rec?.lastScan)el('small','Scanned '+new Date(rec.lastScan).toLocaleString(),quote)
+  if(message)el('small',message,quote)
+ }
+ priceLabel('Checking latest prices…')
+ refreshFlea().then(ok=>priceLabel(ok?'':'Offline · saved prices')).catch(()=>priceLabel('Saved prices'))
+ let notes=(extra.notes||[]).filter(a=>!a.startsWith('Lock type'))
+ if(notes.length)el('p',notes.join(' · '),parent)
+ let related=Object.entries(journal).filter(([i,t])=>t.keys?.includes(title))
+ if(related.length){
+  el('h4','QUEST USE',parent)
+  for(let [i,t] of related.sort(([a],[b])=>Number(status(b)==='Active')-Number(status(a)==='Active')))button(parent,t.title+' · '+status(i),()=>openQuest(i))
+ }
+ el('h4','POSSIBLE ROOM LOOT',parent)
+ let body=el('div','Reading the wiki room list…',parent)
+ outside('Room guide · Escape from Tarkov Wiki ↗',wiki?wiki+'#Behind_the_Lock':null,parent)
+ let result=await get('room/'+id).catch(()=>({offline:true}))
+ if(!parent.isConnected)return
+ body.replaceChildren()
+ if(result.items?.length){
+  el('small','Possible spawns only. Contents vary by raid.',body)
+  let ul=el('ul','',body)
+  for(let item of result.items)el('li',item,ul)
+ }else{
+  el('p',result.offline?'Room guide unavailable right now.':'No room-specific loot list found.',body)
+  nearbyLoot(p,body)
+ }
+ if(result.photo)photo(result.photo,'Inside the locked room',body)
+}
+function contextual(p){
+ let [k,name]=p
+ if(exits.has(k)){
+  let hint=/co[- ]?op/i.test(name)?'Bring a player from the opposite faction.':/flare/i.test(name)?'Check the flare requirement before approaching.':/taxi|v-ex/i.test(name)?'Vehicle exit · Check the fare and vehicle availability.':/armored train/i.test(name)?'Time-limited train · Check the departure window.':''
+  if(hint&&!p[6]?.notes?.some(t=>t.includes('PMC and a Scav')))el('b',hint)
+  el('small','Distances are straight-line estimates. Confirm the exit is available in your raid.')
+ }else if(k==='Danger'){
+  el('p',/sniper/i.test(name)?'Sniper zone · The marker represents an area.':'Mine hazard · Check the shaded boundary before approaching.')
+ }else if(k==='Loot'){
+  el('p',lootType(name)[2]+' · Possible container location. Availability varies by raid.')
+ }
+}
+
+
+
+function draw(){
+ c.clearRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle'
+ if(img){c.globalAlpha=.74;c.drawImage(img,x,y,w*scale,h*scale);c.globalAlpha=1}
+ if(isEnd())grid()
+ drawPlans()
+ if(by('vertical')&&currentDetail)by('vertical').textContent='Objective · '+heightText(currentDetail[0])
+ drawPins()
+ drawEdges()
+ if(by('contextDistance')&&currentDetail)by('contextDistance').textContent=describePosition(currentDetail[0])
+ if(on('trail')&&history.length>1){let ps=history.map(screen);path(ps,'#092b37',5);path(ps,'#60e8ff',2);for(let [a,b] of ps)c.fillRect(a-2,b-2,4,4)}
+ let pos=history.at(-1)
+ if(target){let [a,b]=screen(target);if(pos){c.setLineDash([5,5]);path([screen(pos),[a,b]],'#ffcb68');c.setLineDash([])}
+ label((focused?'Selected':'Waypoint')+(pos?' · '+distance(pos,target):''),a,b-31,'#ffcf75');if(!focused)label('◆',a,b,'#ffcf75');else{c.beginPath();c.arc(a,b,14,0,7);c.strokeStyle='#fff';c.lineWidth=2;c.stroke()}}
+ if(pos){let [a,b]=screen(pos);c.save();c.translate(a,b);c.rotate((pos[3]-m.rot)*Math.PI/180);let g=c.createLinearGradient(0,0,0,-110);g.addColorStop(0,'#66edffbc');g.addColorStop(1,'#66edff00');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.lineTo(-57,-110);c.lineTo(57,-110);c.fill();c.beginPath();for(let p of [[0,-17],[12,12],[0,7],[-12,12]])c.lineTo(...p);c.closePath();c.fillStyle='#45ecff';c.strokeStyle='#05151e';c.lineWidth=4;c.stroke();c.fill();c.restore()}
+ if(line.length){path(line.map(screen),'#ffc967',3);line.forEach((p,i)=>label(i?distance(line[0],p):'A',...screen(p)))}
+ let l=[1,2,5,10,20,50,100,200,500].filter(n=>n*scale<126).pop()||1;path([[W-150,H-20],[W-150+l*scale,H-20]],'#fff');label(l+' m',W-150+l*scale/2,H-34)
+}
+const journal=await get('quests.json'),filter=by('questFilter')
+const chain=await get('chain')
+for(const [id,task] of Object.entries(chain)){
+ const upstream=journal[id]
+ if(upstream)upstream.order=task.order
+ else journal[id]=task
+ for(const [slug,step,a,b,z] of task.pins){
+  const map=maps[slug]
+  if(!map)continue
+  if(upstream&&(map.points.some(p=>p[6]?.id===id&&!p[6].supplement)||upstream.steps[step]!==task.steps[step]))continue
+  map.quests[id]=journal[id]
+  const approx=!(slug==='woods'&&task.order===7)
+  map.points.push(['Tasks',task.title+' · '+task.steps[step],a,b,z,[],{id,step,approx,supplement:true}])
+ }
+}
+let progress={},rev=-1,currentDetail=null,journalOpen=false,journalScope='Here',term=''
+const status=id=>progress[id]?.[1]||'Unknown'
+filter.value='Active'
+filter.onchange=()=>{focused=target=null;layers();draw()}
+function stepKey(id,index){return id+'-'+(journal[id]?.stepIds?.[index]||index)}
+function checked(p){return p[0]==='Tasks'&&checks.has(stepKey(p[6].id,p[6].step))}
+function visibleQuest(p){if(checked(p))return false;let st=status(p[6].id);return filter.value==='All'||(filter.value==='Open'?st!=='Completed':st==='Active')}
+function updateSync(s){
+ let values=Object.values(progress),count=st=>values.filter(v=>v[1]===st).length
+ by('sync').textContent=!s.logs?'No game logs found':s.importing?'Reading PvE logs…':count('Active')+' active · '+count('Completed')+' completed · '+count('Failed')+' failed'
+}
+const card=by('card'),checks=new Set(JSON.parse(localStorage.checks||'[]'))
+for(let key of [...checks]){
+ let match=key.match(/^([a-f0-9]{24})-(\d{1,3})$/)
+ if(match&&journal[match[1]]?.stepIds?.[match[2]]){checks.delete(key);checks.add(stepKey(match[1],match[2]))}
+}
+localStorage.checks=JSON.stringify([...checks])
+let auto=true,raid=null,logFound=false
+function autoUI(){
+ by('auto').classList.toggle('on',auto)
+ by('auto').textContent=!auto?'Manual':!logFound?'No logs':!raid?'Waiting':maps[raid[1]]?(sel.value===raid[1]?'Auto':'Auto · next raid'):'No map'
+ by('auto').title=auto?'Following last map loaded in Tarkov. Click to use manual mode.':'Click to follow Tarkov map loads'
+}
+function syncRaid(){
+ autoUI()
+ if(!auto||!raid)return
+ if(!maps[raid[1]]){reset();msg.textContent='Loaded map is unavailable · Select a map manually';return}
+ sel.value=raid[1];change();autoUI()
+ msg.textContent='Last map load · '+m.name+' · '+new Date(raid[0]).toLocaleString()
+}
+by('auto').onclick=()=>{auto=!auto;syncRaid()}
+function el(tag,text,parent=card){let node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+function openCard(title){
+ currentDetail=null;journalOpen=false
+ card.replaceChildren();card.hidden=false;tip.hidden=true;card.scrollTop=0
+ let close=button(card,'×',()=>card.hidden=true);close.className='close';close.setAttribute('aria-label','Close panel')
+ el('h4',title)
+}
+function group(title,arr){if(arr?.length){el('h4',title);for(let a of arr)el('p',a)}}
+function wikiPhotos(id,step){
+ let task=journal[id],host=el('div','',card)
+ if(step!=null)el('div',task.steps[step],host).className='mission'
+ let link=el('a','Escape from Tarkov Wiki ↗',host);link.href=task.link;link.target='_blank';link.rel='noreferrer'
+ let container=el('div','Loading wiki photos…',host)
+ function renderPhotos(list){
+ if(!host.isConnected)return
+ if(!list?.length){container.textContent='No gallery available. Open the wiki for the full guide.';return}
+ const words=s=>new Set((s||'').toLowerCase().match(/[a-z0-9]{3,}/g)?.filter(w=>!['the','and','any','with','from','for','that','this','into','find','stash','location','map','marked'].includes(w)))
+ let want=words(task.steps[step])
+ function score(photo){
+ let hits=0
+ for(let w of words(photo.area+' '+photo.caption))if(want.has(w))hits++
+ return hits*3-(/\bmap\b/i.test(photo.caption)?8:0)
+ }
+ let seen=new Set(),photos=list.slice().sort((a,b)=>score(b)-score(a)).filter(pic=>{if(seen.has(pic.url))return false;seen.add(pic.url);return true})
+ let i=0
+ function show(){
+ container.replaceChildren()
+ let pic=photos[i],img=el('img','',container)
+ img.alt=pic.caption||pic.area;img.referrerPolicy='no-referrer';img.title='Enlarge photo'
+ img.onerror=()=>{img.replaceWith(document.createTextNode('Photo unavailable · Check the wiki link above.'))}
+ img.onclick=()=>{let dialog=by('viewer');dialog.querySelector('img').src=pic.url;dialog.querySelector('img').alt=img.alt;dialog.showModal()}
+ img.src=pic.url
+ let bar=el('div','',container);bar.className='photoBar'
+ if(photos.length>1)button(bar,'‹',()=>{i=(i+photos.length-1)%photos.length;show()})
+ el('small',(i+1)+' / '+photos.length+' · '+(pic.caption||pic.area||'Wiki photo'),bar)
+ if(photos.length>1)button(bar,'›',()=>{i=(i+1)%photos.length;show()})
+ }
+ show()
+ }
+ if(task.gallery)renderPhotos(task.gallery)
+ get('guide/'+id).then(list=>{if(!task.gallery||JSON.stringify(list)!==JSON.stringify(task.gallery))renderPhotos(list)}).catch(()=>{if(!task.gallery)renderPhotos([])})
+}
+function detail(p,others=[]){
+ let [k,title,a,b,z,,extra={}]=p,task=m.quests[extra.id]||journal[extra.id]
+ openCard(({Tasks:'QUEST',Boss:'BOSS AREA',Keys:'LOCKED ROOM',PMC:'PMC EXTRACT',SCAV:'SCAV EXTRACT',SHARED:'SHARED EXTRACT'})[k]||k.toUpperCase())
+ currentDetail=[p,others]
+ if(others.length>1){
+ let pick=el('select','');pick.setAttribute('aria-label','Nearby markers')
+ for(let pt of others)pick.add(new Option(markerStyle(pt).title+' · '+pt[1]+' · '+(pt[6]?.approx?'Approximate area':pointLevel(pt).name),pick.length))
+ pick.selectedIndex=others.indexOf(p);pick.onchange=()=>detail(others[pick.selectedIndex],others)
+ el('small',others.length+(others.every(pt=>exits.has(pt[0]))?' exits · Choose a destination above':' markers nearby · Select one above'))
+ if(!others.every(pt=>exits.has(pt[0])))button(card,'Zoom into group',()=>{scale=Math.min(base*60,scale*2.25);center([a,b]);card.hidden=true;draw()})
+ }
+ let heading=el('h2',task?.title||title)
+ let style=markerStyle(p)
+ heading.className='tipRow';heading.insertAdjacentHTML('afterbegin',svgIcon(style.icon,19));heading.firstChild.style.color=style.color
+ if(a!=null&&!task)el('small',describePosition(p)).id='contextDistance'
+ if(a!=null&&task&&history.length)el('small',distance(history.at(-1),[a,b])+' from your last position')
+ if(task){
+ el('b',task.trader+(task.level?' · Level '+task.level:'')+(task.xp?' · '+fmt(task.xp)+' XP':'')+(task.kappa?' · Kappa':''))
+ if(task.note)el('p',task.note)
+ if(task.order){
+  button(card,'Guiding Hand · '+task.order+' / '+Object.keys(chain).length,()=>{term='';journalScope='Chain';showJournal()})
+  let ref=el('a','Task directory ↗');ref.href='https://www.eftarkov.com/task/'+extra.id;ref.target='_blank';ref.rel='noreferrer'
+ }
+ if(task.fallback){
+  let title=el('input','');title.placeholder='Exact English wiki title';title.value=task.link?task.title:''
+  let link=button(card,'Link wiki quest',async()=>{
+   link.disabled=true
+   try{
+    let response=await fetch('link/'+extra.id,{method:'POST',body:title.value.trim()})
+    if(!response.ok)throw Error()
+    Object.assign(journal,await get('fallback'));openQuest(extra.id)
+   }catch{link.disabled=false;link.textContent='No objectives found · Retry'}
+  })
+ }
+ let st=status(extra.id),entry=progress[extra.id]
+ el('p',entry?st+' · PvE log · '+new Date(entry[0]*1000).toLocaleString():'Unknown · No matching PvE event').className='status '+st
+ if(a!=null)el('b','Objective · '+heightText(p)).id='vertical'
+ if(task.link?.startsWith('https://escapefromtarkov.fandom.com/wiki/'))wikiPhotos(extra.id,extra.step)
+ button(card,'‹ PvE quest journal',showJournal)
+ el('h4',st==='Completed'?'OBJECTIVES · QUEST COMPLETED':'OBJECTIVES · MANUAL CHECKLIST')
+ task.steps.forEach((step,j)=>{
+ let l=el('label',''),box=el('input','',l),key=stepKey(extra.id,j)
+ box.type='checkbox';box.disabled=st==='Completed';box.checked=checks.has(key)||(box.disabled&&!step.includes('(optional)'));box.onchange=()=>{box.checked?checks.add(key):checks.delete(key);localStorage.checks=JSON.stringify([...checks]);tip.hidden=true;layers();draw()
+ for(let btn of card.querySelectorAll('[data-step]'))btn.hidden=checks.has(stepKey(extra.id,btn.dataset.step))}
+ if(extra.step===j)l.className='here'
+ el('span',step,l)
+ })
+ let spots=m.points.filter(pt=>pt[0]==='Tasks'&&pt[6].id===extra.id)
+ if(spots.length)el('h4','LOCATIONS · '+m.name.toUpperCase())
+ for(let k of journal[extra.id].maps)if(maps[k]&&k!==sel.value)button(card,(maps[k].quests[extra.id]?'View on ':'Map · ')+maps[k].name,()=>{sel.value=k;sel.onchange();openQuest(extra.id)})
+ for(let [i,pt] of spots.entries()){
+  let btn=button(card,(i+1)+' · '+heightText(pt)+' · '+task.steps[pt[6].step],()=>focusPoint(pt));btn.className=p===pt?'on':''
+  btn.dataset.step=pt[6].step;btn.hidden=checked(pt)
+ }
+ group(a==null?'QUEST KEYS':'KEYS ON THIS MAP',task.keys);group('RELATED PREREQUISITES',task.requires);group('ITEM REWARDS',task.rewards)
+ }else if(k==='Keys'){
+ let parent=el('div','');parent.className='roomInfo';lockedRoom(p,parent)
+ }else{
+ contextual(p)
+ for(let a of extra.notes||[])if(a&&!a.startsWith('Check your in-raid extraction'))el('p',a)
+ }
+ if(a!=null&&!extra.approx)el('p','X '+a+'  ·  Y '+z+'  ·  Z '+b)
+ if(a!=null){
+ let btn=button(card,'Set waypoint',()=>{focused=p;target=[a,b];card.hidden=true;draw()})
+ if(task){btn.dataset.step=extra.step;btn.hidden=checked(p)||!visibleQuest(p)&&!checked(p)}
+ }
+ if(exits.has(k))button(card,'Show exit on map',()=>{card.hidden=true;showLevel(pointLevel(p));focused=p;target=[a,b];center(target);draw()});let url=task?.link||extra.link
+ if(url?.startsWith('https://')){let link=el('a',task?'Open quest guide ↗':'View key details ↗');link.href=url;link.target='_blank';link.rel='noopener'}
+}
+function focusPoint(p){
+ if(p[0]==="Tasks"&&!visibleQuest(p)){detail(p);return}
+ showLevel(pointLevel(p));focused=p;target=p.slice(2,4)
+ let place=building(...target)
+ if(place){
+  let [a,b,d,e]=place.box
+  scale=Math.max(base*2,Math.min((H-115)/(e-d),(W-710)/(b-a)))
+  center([(a+b)/2,(d+e)/2]);x-=Math.min(192,W*.15)
+ }else{scale=Math.max(scale,base*3);center(target);x-=Math.min(155,W*.13)}
+ draw();detail(p)
+}
+function openQuest(id){
+ let spot=m.points.find(p=>p[6]?.id===id&&!checked(p))
+ if(spot)focusPoint(spot)
+ else detail(['Tasks',journal[id].title,null,null,null,[],{id}])
+}
+function showJournal(){
+ openCard('PVE QUEST JOURNAL');journalOpen=true
+ let search=el('input','');search.placeholder='Search quests or traders';search.value=term;search.type='search'
+ let scope=el('select','')
+ for(let [value,label] of [['Here',m.name+' · Local quests'],['Chain','The Guiding Hand'],['Fallback','Missing from Tarkov.dev'],['Active','Active · All maps'],['Completed','Completed'],['Failed','Failed'],['Unknown','Unknown'],['All','All PvE quests']])scope.add(new Option(label,value))
+ scope.value=journalScope
+ let note=el('small',''),rows=el('div','');rows.id='journalRows'
+ function fill(){
+  term=search.value;journalScope=scope.value;rows.replaceChildren()
+  let list=Object.entries(journal).filter(([id,t])=>(journalScope==='All'||(journalScope==='Chain'?!!t.order:journalScope==='Fallback'?!!t.fallback:journalScope==='Here'?!!m.quests[id]||((t.order||t.fallback)&&t.maps.includes(sel.value)):status(id)===journalScope))&&(t.title+' '+t.trader).toLowerCase().includes(term.trim().toLowerCase()))
+  list.sort(([a,t],[b,u])=>journalScope==="Chain"?t.order-u.order:Number(status(b)==='Active')-Number(status(a)==='Active')||(progress[b]?.[0]||0)-(progress[a]?.[0]||0)||t.title.localeCompare(u.title))
+  note.textContent=list.length+' quests · Latest recorded PvE event. Unknown means no matching event. Green pins are active.'
+  for(let [id,t] of list){
+   let btn=button(rows,(journalScope==='Chain'?t.order+' · ':'')+t.title,()=>openQuest(id));el('div',status(id)+' · '+t.trader,btn).className='status '+status(id)
+  }
+ }
+ search.oninput=scope.onchange=fill;fill()
+}
+by('browse').onclick=showJournal
+function near(e){
+ let best,dist=Infinity
+ for(let [u,v,list] of marks){
+  let a=e.offsetX-u,b=e.offsetY-v,d=Math.hypot(a,b)
+  if(d>=dist)continue
+  if((Math.abs(a)<=13&&Math.abs(b)<=13)||(list.length>1&&a>=4&&a<=27&&b>=4&&b<=19)||(list[0][0]==='Tasks'&&a>=-28&&a<=24&&Math.abs(b)<=17)){best=list;dist=d}
+ }
+ return best||[]
+}
+function distance(a,b){return Math.round(Math.hypot(a[0]-b[0],a[1]-b[1]))+' m'}
+function world(e){let u=(e.offsetX-x)/scale,v=(e.offsetY-y)/scale,[[a,b],[d,f]]=m.bounds;return m.rot===90?[a-v,f-u]:[a-u,b+v]}
+cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.25:.8,e.offsetX,e.offsetY)}
+cv.onpointerdown=e=>{if(e.button)return;cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]}
+cv.onpointermove=e=>{
+ tip.hidden=true
+ if(drag){x=drag[2]+e.clientX-drag[0];y=drag[3]+e.clientY-drag[1];draw();return}
+ let found=near(e)
+ cv.style.cursor=on('ruler')?'crosshair':found.length?'pointer':'grab'
+ if(found.length&&!on('ruler'))showTip(found,e)
+}
+cv.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4){if(!on('ruler')){let pts=near(e);if(pts.length)detail(pts[0],pts);else card.hidden=true;drag=null;return}if(line.length===2)line=[];line.push(world(e));draw()}drag=null}
+cv.onpointercancel=()=>drag=null;cv.onmouseleave=()=>tip.hidden=true
+cv.oncontextmenu=e=>{e.preventDefault();let point=world(e)
+ if(target&&Math.hypot(point[0]-target[0],point[1]-target[1])*scale<=16)point=null
+ focused=null;target=point;draw()}
+by('toggle').onclick=()=>{$('aside').hidden=!$('aside').hidden;by('toggle').setAttribute('aria-expanded',!$('aside').hidden);draw()}
+by('plus').onclick=()=>zoom(1.35);by('minus').onclick=()=>zoom(1/1.35);by('fit').onclick=fit
+by('ruler').onclick=()=>{let yes=toggle('ruler');by('ruler').setAttribute('aria-pressed',yes);cv.style.cursor=yes?'crosshair':'grab';if(!yes)line=[];draw()}
+by('clear').onclick=()=>{card.hidden=true;line=[];focused=target=null;q.value='';by('results').replaceChildren();draw()}
+by('follow').onclick=()=>{shotZoom.disabled=!toggle('follow');if(history.length)frameShot(history.at(-1));draw()}
+by('trail').onclick=()=>{toggle('trail');draw()}
+by('reset').onclick=reset
+q.oninput=()=>{let r=by('results');r.replaceChildren();let t=q.value.trim().toLowerCase();if(!t)return
+ for(let p of m.points.filter(p=>p[1].toLowerCase().includes(t)).slice(0,80))button(r,p[1]+' · '+heightText(p),()=>focusPoint(p))
+ if(!r.children.length)r.textContent='No matches on this map'}
+window.onkeydown=e=>{
+ if($('dialog[open]'))return
+ if(e.key==='Escape'){card.hidden=true;tip.hidden=true;if(on('ruler'))by('ruler').click();return}
+ if(e.target.matches('input,select'))return
+ if(e.key==='/'){e.preventDefault();if($('aside').hidden)by('toggle').click();q.focus();return}
+ if(e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();fl.selectedIndex=(fl.selectedIndex+(e.key==='ArrowUp'?1:-1)+fl.length)%fl.length;fl.onchange()}}
+function locate([time,...pos]){
+ let [a,b]=project(pos)
+ if(a<0||a>w||b<0||b>h){msg.textContent='Outside '+m.name+' · Check map selection';return}
+ if(history.at(-1)?.time!==time){pos.time=time;history.push(pos)}
+ frameShot(pos);followLevel();if(q.value)q.oninput()
+ msg.textContent='Last screenshot · '+new Date(time).toLocaleTimeString()+' · '+history.length+(history.length===1?' fix':' fixes')
+ by('coords').textContent='You · '+levelAt(...pos).name+' · X '+pos[0]+'   Y '+pos[2]+'   Z '+pos[1]+'   ·   Map angle '+(Math.round(pos[3]-m.rot)+360)%360+'°'
+ draw()
+}
+by('latest').onclick=()=>{if(last.length&&(!auto||!raid||sel.value===raid[1]&&last[0][0]>=raid[0]))locate(last[0]);else msg.textContent='No current raid screenshot yet'}
+async function poll(){
+ try{let s=await get('shots');last=s.shots;by('watch').textContent='● '+s.status
+ if(s.updating)reportUpdate(s.updating+'…')
+ if(s.updated)updateButton.title='Last data update · '+new Date(s.updated*1000).toLocaleString()
+ if(s.progress!==rev){
+ Object.assign(journal,await get('fallback'))
+ progress=await get('progress');rev=s.progress;layers();draw()
+ if(!card.hidden&&!card.contains(document.activeElement)){
+  let scroll=card.scrollTop
+  if(currentDetail)detail(...currentDetail)
+  else if(journalOpen)showJournal()
+  card.scrollTop=scroll
+ }
+ }
+ updateSync(s)
+ logFound=s.logs
+ if(!ready||s.raid?.[0]!==raid?.[0]){raid=s.raid;syncRaid()}
+ if(ready&&(!auto||!raid||raid[1]===sel.value))for(let p of [...last].reverse())if(p[0]>seen&&(!auto||!raid||(maps[raid[1]]&&p[0]>=raid[0])))locate(p)
+ seen=Math.max(seen,last[0]?.[0]||0);ready=true
+ }catch{by('watch').textContent='Server disconnected'}finally{setTimeout(poll,650)}
+}
+const updateButton=el('button','Update',$('header')),notice=el('div','',document.body)
+updateButton.id='update';updateButton.className='on';updateButton.title='Update PvE maps, quests, items and prices'
+notice.id='updateNotice';notice.role='status';notice.hidden=true
+notice.style.cssText='position:fixed;top:45px;right:10px;z-index:9;padding:7px 10px;background:#10191c;color:#b5f9db;border:1px solid #387467;pointer-events:none'
+let noticeTimeout
+function reportUpdate(text){clearTimeout(noticeTimeout);notice.textContent=text;notice.hidden=false;noticeTimeout=setTimeout(()=>notice.hidden=true,5500)}
+updateButton.onclick=async()=>{
+ updateButton.disabled=true;updateButton.textContent='Updating…';reportUpdate('Downloading PvE data…')
+ let committed=false
+ try{
+  let response=await fetch('/update',{method:'POST'})
+  if(response.status===409){reportUpdate('Refresh already in progress. Try again shortly.');return}
+  if(!response.ok)throw Error(response.status)
+  committed=true
+  let [nextMaps,nextJournal,nextCatalog,nextPrices]=await Promise.all(['maps.json','quests.json','catalog.json','prices.json'].map(get))
+  let oldFloor=fl.value,oldView={x,y,scale,history,line,target,follow:on('floorFollow'),message:msg.textContent,coords:by('coords').textContent}
+  Object.assign(maps,nextMaps)
+  for(let key in journal)delete journal[key]
+  Object.assign(journal,nextJournal);catalog=nextCatalog;prices=nextPrices;keyMeta=null;lookup=null;priceTime=Date.now()
+  change()
+  ;({x,y,scale,history,line,target}=oldView)
+  by('floorFollow').classList.toggle('on',oldView.follow)
+  msg.textContent=oldView.message;by('coords').textContent=oldView.coords
+  if(m.layers.includes(oldFloor)){fl.value=oldFloor;await floor()}
+  draw();if(mode)render()
+  reportUpdate('Updated PvE maps, quests, items and prices · '+new Date().toLocaleTimeString())
+ }catch{reportUpdate(committed?'Saved data. Reload RaidScope to apply it.':'Update failed · Previous data retained')}
+ finally{updateButton.disabled=false;updateButton.textContent='Update'}
+}
+setupUI();change();poll()
+let catalog,prices,mode=0,saved=new Set(JSON.parse(localStorage.saved||'[]')),sort=2,desc=true
+const search=by('search'),fmt=v=>v==null?'—':Math.round(v).toLocaleString()
+function render(){
+ let ammo=mode===2,keys=ammo?['★','Round','Pen','Damage','Armor %','Low ₽']:['★','Item','Low ₽','24h avg ₽','₽ / slot','48h %'],head=$('thead'),body=$('tbody')
+ head.replaceChildren();body.replaceChildren();let row=head.insertRow()
+ keys.forEach((k,j)=>{let th=document.createElement('th');th.textContent=k+(sort===j?(desc?' ↓':' ↑'):'');row.append(th);th.onclick=()=>{desc=sort===j?!desc:j!==1;sort=j;render()}})
+ let words=search.value.toLowerCase().trim().split(/\s+/),list=[]
+ for(let [id,[name,short,size,dmg,pen,armor,slug,blocked]] of Object.entries(catalog)){
+ if(ammo&&pen==null||on('stars')&&!saved.has(id)||!words.every(w=>(name+' '+short).toLowerCase().includes(w)))continue
+ let p=prices[id]||{},low=p.lastLowPrice
+ list.push([+saved.has(id),name,...(ammo?[pen,dmg,armor,low]:[low,p.avg24hPrice,low?low/size:null,p.changeLast48hPercent]),id,slug,p.lastScan,blocked])}
+ list.sort((a,b)=>a[sort]==null?1:b[sort]==null?-1:(desc?-1:1)*(sort===1?a[1].localeCompare(b[1]):a[sort]-b[sort]))
+ by('summary').textContent=list.length+' matches · Showing first 200 · PvE flea listings in RUB · Hover for scan time'
+ let times=Object.values(prices).map(p=>p.lastScan).filter(Boolean).sort()
+ by('date').textContent='Newest scan '+new Date(times.at(-1)).toLocaleString()
+ for(let a of list.slice(0,200)){
+ let r=body.insertRow(),id=a[6];r.title=a[8]?new Date(a[8]).toLocaleString():a[9]?'Restricted':'No listing'
+ button(r.insertCell(),a[0]?'★':'☆',()=>{saved.has(id)?saved.delete(id):saved.add(id);localStorage.saved=JSON.stringify([...saved]);render()})
+ let link=document.createElement('a');link.href='https://tarkov.dev/item/'+encodeURIComponent(a[7]);link.target='_blank';link.textContent=a[1];r.insertCell().append(link)
+ for(let j=2;j<6;j++){let td=r.insertCell();td.textContent=!ammo&&j===5&&a[j]!=null?a[j]+'%':fmt(a[j])}
+ }}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=async()=>{mode=i;document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('on',n===b));$('section').hidden=!i;if(!i)return
+ sort=2;desc=true;search.value='';if(!catalog)[catalog,prices]=await Promise.all([get('catalog.json'),get('prices.json')]);render();search.focus()})
+search.oninput=render;by('stars').onclick=()=>{toggle('stars');render()}
+by('refresh').onclick=async()=>{by('date').textContent='Refreshing…';try{prices=await get('refresh');priceTime=Date.now();render()}catch(e){by('date').textContent=e.message==='429'?'Refresh available every five minutes':'Offline · using saved prices'}}
+</script>
+
+
