@@ -756,6 +756,7 @@ function draw(){
 }
 const journal=await get('quests.json'),filter=by('questFilter')
 const chain=await get('chain')
+function addChain(){
 for(const [id,task] of Object.entries(chain)){
  const upstream=journal[id]
  if(upstream)upstream.order=task.order
@@ -769,6 +770,8 @@ for(const [id,task] of Object.entries(chain)){
   map.points.push(['Tasks',task.title+' · '+task.steps[step],a,b,z,[],{id,step,approx,supplement:true}])
  }
 }
+}
+addChain()
 let progress={},rev=-1,currentDetail=null,journalOpen=false,journalScope='Here',term=''
 const status=id=>progress[id]?.[1]||'Unknown'
 filter.value='Active'
@@ -1000,7 +1003,7 @@ by('latest').onclick=()=>{if(last.length&&(!auto||!raid||sel.value===raid[1]&&la
 async function poll(){
  try{let s=await get('shots');last=s.shots;by('watch').textContent='● '+s.status
  if(s.updating)reportUpdate(s.updating+'…')
- if(s.updated)updateButton.title='Last data update · '+new Date(s.updated*1000).toLocaleString()
+ updateButton.title='RaidScope '+s.version+' · Update app from GitHub and refresh PvE data'+(s.updated?' · Last data update '+new Date(s.updated*1000).toLocaleString():'')
  if(s.progress!==rev){
  Object.assign(journal,await get('fallback'))
  progress=await get('progress');rev=s.progress;layers();draw()
@@ -1025,29 +1028,60 @@ notice.style.cssText='position:fixed;top:45px;right:10px;z-index:9;padding:7px 1
 let noticeTimeout
 function reportUpdate(text){clearTimeout(noticeTimeout);notice.textContent=text;notice.hidden=false;noticeTimeout=setTimeout(()=>notice.hidden=true,5500)}
 updateButton.onclick=async()=>{
- updateButton.disabled=true;updateButton.textContent='Updating…';reportUpdate('Downloading PvE data…')
+ updateButton.disabled=true;updateButton.textContent='Updating…';reportUpdate('Refreshing PvE data and checking GitHub…')
  let committed=false
  try{
   let response=await fetch('/update',{method:'POST'})
   if(response.status===409){reportUpdate('Refresh already in progress. Try again shortly.');return}
   if(!response.ok)throw Error(response.status)
-  committed=true
+  let result=await response.json()
+  committed=result.data
+  let summary=committed?'PvE data updated':'Data refresh failed · Previous data retained'
+  if(result.restart){
+   for(let attempt=0;attempt<90;attempt++){
+    reportUpdate('Restarting RaidScope '+result.restart+'…')
+    await new Promise(resolve=>setTimeout(resolve,600))
+    let state
+    try{state=await get('shots')}catch{continue}
+    if(state.version!==result.restart&&!state.rollback)continue
+    sessionStorage.raidResume=JSON.stringify({time:Date.now(),auto,raid,seen,x,y,scale,history,line,target,
+     floor:fl.value,follow:on('follow'),trail:on('trail'),floorFollow:on('floorFollow'),filter:filter.value,
+     coords:by('coords').textContent,message:msg.textContent,
+     summary:(state.rollback?'Upgrade failed · Previous app restored':'Installed RaidScope '+state.version)+' · '+summary})
+    location.reload();return
+   }
+   reportUpdate('Restart timed out · Reopen RaidScope to check the installed version');return
+  }
+  if(!committed){reportUpdate(result.app+' · '+summary);return}
   let [nextMaps,nextJournal,nextCatalog,nextPrices]=await Promise.all(['maps.json','quests.json','catalog.json','prices.json'].map(get))
   let oldFloor=fl.value,oldView={x,y,scale,history,line,target,follow:on('floorFollow'),message:msg.textContent,coords:by('coords').textContent}
   Object.assign(maps,nextMaps)
   for(let key in journal)delete journal[key]
   Object.assign(journal,nextJournal);catalog=nextCatalog;prices=nextPrices;keyMeta=null;lookup=null;priceTime=Date.now()
+  addChain();Object.assign(journal,await get('fallback'))
   change()
   ;({x,y,scale,history,line,target}=oldView)
   by('floorFollow').classList.toggle('on',oldView.follow)
   msg.textContent=oldView.message;by('coords').textContent=oldView.coords
   if(m.layers.includes(oldFloor)){fl.value=oldFloor;await floor()}
   draw();if(mode)render()
-  reportUpdate('Updated PvE maps, quests, items and prices · '+new Date().toLocaleTimeString())
+  reportUpdate(result.app+' · '+summary)
  }catch{reportUpdate(committed?'Saved data. Reload RaidScope to apply it.':'Update failed · Previous data retained')}
  finally{updateButton.disabled=false;updateButton.textContent='Update'}
 }
-setupUI();change();poll()
+setupUI();change()
+const resume=JSON.parse(sessionStorage.raidResume||'null')
+sessionStorage.removeItem('raidResume')
+if(resume&&Date.now()-resume.time<120000){
+ ;({auto,raid,seen,x,y,scale,history,line,target}=resume)
+ ready=true;filter.value=resume.filter
+ for(let id of ['follow','trail','floorFollow'])by(id).classList.toggle('on',resume[id])
+ shotZoom.disabled=!resume.follow
+ msg.textContent=resume.message;by('coords').textContent=resume.coords
+ if(m.layers.includes(resume.floor)){fl.value=resume.floor;floor()}
+ layers();draw();reportUpdate(resume.summary)
+}
+poll()
 let catalog,prices,mode=0,saved=new Set(JSON.parse(localStorage.saved||'[]')),sort=2,desc=true
 const search=by('search'),fmt=v=>v==null?'—':Math.round(v).toLocaleString()
 function render(){

@@ -10,6 +10,12 @@ A lightweight Windows companion for Escape from Tarkov PvE. Follow your position
 
 To run from source with Python 3.10 or newer, run `python -B server.py` from the repository directory. No extra runtime packages are required. For a Windows executable, install PyInstaller and run `python -m PyInstaller --onefile --name RaidScope server.py`. Place the resulting executable alongside index.html and the data files.
 
+## Updating
+
+Starting with **v1.3.0**, click **Update** to refresh PvE data and install newer stable Windows releases from this repository. Keep the tab and console open during restart. The updater verifies the GitHub asset size and SHA-256 and rolls back if the new server fails to start. Source installations receive a version notice.
+
+For older versions, close RaidScope and extract the latest Windows ZIP over your existing app folder once. Keep your browser profile, saved site data, game logs and wiki-cache.json. Never share your installed folder as a release.
+
 ## Quest journal
 
 Open **PvE journal → The Guiding Hand** for the ten linked tasks. The map defaults to active tasks. A checkmark hides all pins for that objective. Approximate areas have no elevation arrows. Map-wide tasks and objectives with no confirmed location remain in the journal. Right-click to place a waypoint and right-click it again to remove it.

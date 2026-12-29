@@ -52,7 +52,9 @@ def detect():
                 return
     except (ValueError,OSError):pass
 scenes.update(end_of_line='end-of-the-line',end_of_the_line='end-of-the-line',factory_night='night-factory',sandbox_high='ground-zero-21')
-import gallery,updater,supplement
+import gallery,updater,supplement,releases
+state.update(version=releases.VERSION,boot=os.environ.pop('RAIDSCOPE_RESTART',''),rollback=False)
+pending=None
 fallback=supplement.Fallback(ROOT)
 pointer=ROOT/'active.txt'
 data_dir=ROOT
@@ -146,6 +148,7 @@ def perform_update():
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def do_POST(self):
+        global pending
         if self.headers.get('Origin')!=URL or self.headers.get('Host')!=URL[7:]:return self.send_error(403)
         if self.path.startswith('/link/'):
             q=self.path[6:]
@@ -158,10 +161,33 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(204);self.end_headers();return
         if self.path!='/update':return self.send_error(404)
         if not refresh_lock.acquire(False):return self.send_error(409)
-        try:ok=perform_update()
-        finally:refresh_lock.release()
-        self.send_response(204 if ok else 502)
-        self.end_headers()
+        state.update(rollback=False)
+        try:
+            result={'data':perform_update(),'app':'GitHub check failed'}
+            try:
+                state.update(updating='Checking GitHub releases')
+                release=releases.latest()
+                if not release:result['app']='RaidScope '+releases.VERSION+' is current'
+                elif not getattr(sys,'frozen',False) or Path(sys.executable).name.lower()!='raidscope.exe':
+                    result['app']='Version '+release[0]+' available · Update source manually'
+                else:
+                    version,asset=release
+                    state.update(updating='Downloading and verifying RaidScope '+version)
+                    result['app']='App upgrade failed · Current version retained'
+                    stage=releases.prepare(ROOT,asset)
+                    result.update(restart=version,app='Restarting RaidScope')
+                    pending=(stage,version)
+            except Exception as exc:print('App update:',exc,flush=True)
+            data=json.dumps(result).encode()
+            self.send_response(200)
+            self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        finally:
+            state.update(updating='')
+            if pending:self.server.shutdown()
+            else:refresh_lock.release()
     def do_GET(self):
         global last
         if self.headers.get('Host')!=URL[7:] or self.headers.get('Sec-Fetch-Site','none') not in ('none','same-origin'):return self.send_error(403)
@@ -209,8 +235,20 @@ if __name__=='__main__':
     threading.Thread(target=fallback.worker,args=(events,state,lambda:known),daemon=True).start()
     threading.Thread(target=watch,daemon=True).start()
     print('RaidScope  |  '+URL+'\nWatching '+str(folder)+'\nClose this window to stop.')
-    if '--test' not in sys.argv:webbrowser.open(URL)
-    srv.serve_forever()
+    if '--test' not in sys.argv and not state['boot']:webbrowser.open(URL)
+    while True:
+        srv.serve_forever()
+        srv.server_close()
+        if not pending:break
+        try:
+            releases.install(ROOT,pending[0],URL,pending[1])
+            break
+        except Exception as exc:
+            print('Upgrade failed:',exc,flush=True)
+            pending=None
+            state.update(rollback=True)
+            refresh_lock.release()
+            srv=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
 
 
 
