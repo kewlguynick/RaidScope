@@ -110,16 +110,35 @@ tbody tr:hover{background:#19252b}
 #contextDistance{color:#8dddff;margin:5px 0}
 #card .roomInfo ul{padding:0 0 0 18px;margin:6px 0}
 #card .roomInfo li{margin:4px 0}#card .roomInfo li::marker{color:#8cdab8}
+#folders{width:min(540px,90vw);box-sizing:border-box;padding:18px;color:#e6eff0;background:#10171c;border:1px solid #42535d;font:13px/1.45 'Segoe UI',sans-serif}
+#folders::backdrop{background:#000a}
+#folders h2{margin:0;font-size:17px}#folders p{margin:5px 0 12px;color:#adc0c8}
+#folders label{display:block;font-weight:600;margin:14px 0 4px}
+#folders select{width:100%;min-width:0;max-width:100%;margin:5px 0 0;padding:5px 6px;font-size:12px;background:#131f24;color:#c2e8e1;border:1px solid #35474e}
+#folders .path{display:flex;gap:5px}#folders input{flex:1;min-width:0;font-size:12px;padding:6px;background:#070d10;color:#e0ebec;border:1px solid #34434d}
+#folders button{padding:5px 9px}#folders small{display:block;overflow-wrap:anywhere;color:#a4c7cb;margin:4px 0}
+#folders details{font-size:12px;color:#b3cacf;margin:12px 0;cursor:pointer}
+#folders .actions{display:flex;gap:7px;justify-content:flex-end;margin-top:12px}
+#folderMsg{color:#ffce86;overflow-wrap:anywhere}#folderButton.warn{color:#ffce86;border-color:#a27342}
+@media(max-width:920px){header{overflow-x:auto}header>*{flex-shrink:0}}
 </style>
+<dialog id="folders" aria-labelledby="folderHeading">
+<h2 id="folderHeading">RaidScope folders</h2>
+<p>Choose your game folders or leave a field blank for automatic detection. You can use maps without tracking.</p>
+<div id="folderFields"></div>
+<details><summary>Supported local map images</summary><small id="formats"></small></details>
+<div id="folderMsg" role="status"></div>
+<div class="actions"><button id="skipFolders">Close</button><button id="saveFolders" class="on">Save folders</button></div>
+</dialog>
 <dialog id="viewer" onclick="this.close()"><img alt="" referrerpolicy="no-referrer"></dialog>
-<dialog id="sheet" onclick="this.close()" style="background:#10171b;border:1px solid #415865;padding:6px;cursor:zoom-out"><canvas style="width:auto;height:auto;max-width:86vw;max-height:84vh;cursor:zoom-out"></canvas></dialog><header><strong><b>◈</b> RaidScope <b>PvE</b></strong><nav><button class="on">Map</button><button>Market</button><button>Ammo</button></nav><button id="auto" title="Follow map loads from Tarkov logs">Auto</button><select id="map"></select><select id="floor"></select><span style="flex:1"></span><small id="watch"></small><button id="latest">Load latest</button><button id="reset">New raid</button></header>
+<dialog id="sheet" onclick="this.close()" style="background:#10171b;border:1px solid #415865;padding:6px;cursor:zoom-out"><canvas style="width:auto;height:auto;max-width:86vw;max-height:84vh;cursor:zoom-out"></canvas></dialog><header><strong><b>◈</b> RaidScope <b>PvE</b></strong><nav><button class="on">Map</button><button>Market</button><button>Ammo</button></nav><button id="auto" title="Follow map loads from Tarkov logs">Auto</button><select id="map"></select><select id="floor"></select><span style="flex:1"></span><small id="watch"></small><button id="folderButton" title="Screenshots, logs and map images">Folders</button><button id="latest">Load latest</button><button id="reset">New raid</button></header>
 <main><canvas></canvas><div id="edgeWrap" aria-label="Off-screen quests and extractions"></div>
 <aside><input id="query" placeholder="Quest, key, exit, boss…" type="search"><div id="results"></div><button id="browse">! PvE journal</button><select id="questFilter" aria-label="Quest markers"><option value="Open">Hide completed quests</option><option value="Active">Active quests only</option><option value="All">All quest markers</option></select><small id="sync">Reading PvE logs…</small><h4>LAYERS <button id="legend">Icon key</button><button id="defaults" title="Restore default layers">Reset</button></h4><div id="layers"></div><div id="roster"></div><div id="plans"></div><h4>RAID</h4><button id="follow" class="on">◎ Follow screenshots</button><button id="floorFollow" class="on">↕ Follow player floor</button><button id="edgeToggle" title="Show off-screen exits from enabled layers, relative to your last screenshot"></button><button id="trail" class="on">⌁ Movement trail</button><p class="muted" id="stats"></p><small>↑ above · ↓ below · = similar height. M main · B basement. Relative to your last screenshot. Hover for elevation. Right-click to set or move a waypoint. Right-click it again to remove.</small></aside>
 <div id="tools"><button id="toggle">Layers</button><button id="plus">＋</button><button id="minus">−</button><button id="fit">Fit</button><button id="recenter"></button><button id="ruler">Ruler</button><button id="clear">Clear</button></div>
 <div id="info">Select your map, then take an in-game screenshot.</div><div hidden id="tip"></div>
 <div id="card" hidden></div><section hidden><div class="row"><input id="search" type="search" placeholder="Search items or caliber…"><button id="stars">★ Saved</button><button id="refresh">Refresh prices</button><small id="date"></small></div><p class="muted" id="summary"></p><table><thead></thead><tbody></tbody></table></section>
 </main>
-<footer><span id="coords">Waiting for coordinates</span><span id="details">Scroll to zoom · Drag to pan · Alt + ↑ / ↓ floors</span><span>Maps by <a target="_blank" href="https://github.com/the-hideout/tarkov-dev-svg-maps">Shebuka</a> · <a target="_blank" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA</a> · <a target="_blank" href="https://tarkov.dev/api">Tarkov.dev</a></span></footer>
+<footer><span id="coords">Waiting for coordinates</span><span id="details">Scroll to zoom · Drag to pan · Alt + ↑ / ↓ floors</span><span id="mapCredit">Maps by <a target="_blank" href="https://github.com/the-hideout/tarkov-dev-svg-maps">Shebuka</a> · <a target="_blank" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA</a> · <a target="_blank" href="https://tarkov.dev/api">Tarkov.dev</a></span></footer>
 <script type=module>
 const $=s=>document.querySelector(s),by=id=>$('#'+id),get=async k=>{let r=await fetch(k);if(!r.ok)throw Error(r.status);return r.json()},maps=await get('maps.json'),cv=$('main canvas'),c=cv.getContext('2d'),sel=by('map'),fl=by('floor'),msg=by('info'),q=by('query'),tip=by('tip')
 // One vector vocabulary for map pins, the layer list and hover cards.
@@ -159,7 +178,7 @@ const glyphs={
  refresh:'M21 10A9 9 0 0 0 5 6L3 9 M3 3V9H9 M3 14A9 9 0 0 0 19 18L21 15 M15 15H21V21'
 }
 const paths=Object.fromEntries(Object.entries(glyphs).map(([name,path])=>[name,new Path2D(path)]))
-const kinds={Tasks:['quest','#ffd365','Quests'],Keys:['key','#96d5ff','Locked rooms'],Boss:['skull','#ff8179','Boss areas'],PMC:['exit','#64edbe','PMC exits'],SHARED:['shared','#b0ea90','Shared exits'],SCAV:['scav','#81c6ff','Scav exits'],Transit:['transit','#ccb2ff','Transits'],Danger:['warning','#ff946b','Hazards'],Spawn:['spawn','#ffc382','Player spawns'],Locks:['lock','#ddbd93','Padlocks'],Loot:['case','#c0d7ea','Loot containers']}
+const kinds={Switch:['tools','#89defa','Drain switch'],Tasks:['quest','#ffd365','Quests'],Keys:['key','#96d5ff','Locked rooms'],Boss:['skull','#ff8179','Boss areas'],PMC:['exit','#64edbe','PMC exits'],SHARED:['shared','#b0ea90','Shared exits'],SCAV:['scav','#81c6ff','Scav exits'],Transit:['transit','#ccb2ff','Transits'],Danger:['warning','#ff946b','Hazards'],Spawn:['spawn','#ffc382','Player spawns'],Locks:['lock','#ddbd93','Padlocks'],Loot:['case','#c0d7ea','Loot containers']}
 function svgIcon(name,size=16){
  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(name==='quest'?4:2.1)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[name]+'"/></svg>'
 }
@@ -168,6 +187,7 @@ function lootType(t){return lootTypes.find(([re])=>re.test(t))}
 function markerStyle(p){
  const [k,t]=p
  let [icon,color,title]=kinds[k]
+ if(p[6]?.pickup)title=p[6].pickup
  if(k==='Tasks')color=({Active:'#b0fa68',Completed:'#bdc7ce',Failed:'#ff957b'})[status(p[6].id)]||color
  if(k==='Loot')icon=lootType(t)[1]
  if(k==='Danger'&&/sniper/i.test(t))icon='sniper'
@@ -196,9 +216,9 @@ function pin(p,u,v,count){
  if(k==='Tasks'){
   let lev=pointLevel(p),rel=relative(p)
   if(rel){c.fillStyle=rel.color;c.fillRect(-30,-9,16,18);c.fillStyle='#05090f';c.font='bold 16px Segoe UI';c.fillText(rel.symbol,-22,0)}
-  if(!p[6]?.approx&&!['Floor unknown','Elevation only'].includes(lev.name)){
+  if((!p[6]?.approx||isEnd())&&!['Floor unknown','Elevation only'].includes(lev.name)){
    c.fillStyle='#081016';c.fillRect(8,-19,17,15)
-   c.font='bold 11px Segoe UI';c.fillStyle=color;c.fillText(lev.rank===-1?'B2':(['B','M'][lev.rank]||lev.rank),16,-12)
+   c.font='bold 11px Segoe UI';c.fillStyle=color;c.fillText(isEnd()?lev.rank:lev.rank===-1?'B2':(['B','M'][lev.rank]||lev.rank),16,-12)
   }
  }
  if(count>1){
@@ -215,7 +235,8 @@ function drawPins(){
  for(let p of m.points){
   let [k,t,a,b,z,poly]=p
   if(k==='Tasks'&&!visibleQuest(p))continue
-  if(p!==focused&&(!active.has(k)||k==='Loot'&&lootFilter!=='all'&&lootType(t)[1]!==lootFilter))continue
+  if(isEnd()&&!otherFloors&&pointLevel(p).layer!==fl.value)continue
+  if(p!==focused&&(!(active.has(k)||k==='Switch'&&active.has('PMC')||scout&&p[6]?.pickup)||k==='Loot'&&lootFilter!=='all'&&lootType(t)[1]!==lootFilter))continue
   let [u,v]=screen([a,b])
   if(poly.length)path(poly.map(screen),kinds[k][1],1,true)
   if(u<-15||v<-15||u>W+15||v>H+15)continue
@@ -261,8 +282,8 @@ function drawPins(){
   let p=list[0],k=p[0]
   c.globalAlpha=isEnd()&&pointLevel(p).layer!==fl.value ? .56 : 1
   pin(p,u,v,list.length);c.globalAlpha=1
-  if(p!==focused&&(['PMC','SHARED','SCAV','Transit','Boss'].includes(k)||scale>base*2.5&&k==='Tasks')){
-   names.push([u,v,k==='Tasks'?journal[p[6].id].title:p[1],markerStyle(p).color])
+  if(p!==focused&&(['PMC','SHARED','SCAV','Transit','Boss','Switch'].includes(k)||scale>base*2.5&&k==='Tasks')){
+   names.push([u,v,k==='Tasks'?(p[6].pickup||journal[p[6].id].title):p[1],markerStyle(p).color])
   }
  }
  c.font='600 11px Segoe UI'
@@ -319,7 +340,7 @@ function relative(p){
 }
 function distanceNum(pos,p){return Math.hypot(pos[0]-p[2],pos[1]-p[3])}
 function heightText(p){
- if(p[6]?.approx)return 'Approximate area · height unknown'
+ if(p[6]?.approx)return (isEnd()?pointLevel(p).name+' · ':'')+'Approximate area · height unknown'
  let l=pointLevel(p),delta=relative(p)
  return l.name+' · Y '+p[4]+(delta?' · '+delta.symbol+' '+delta.desc:'')
 }
@@ -328,9 +349,41 @@ function setPlans(){
  if(!m.reference)return
  el('h4',isEnd()?'END OF THE LINE':'LIGHTHOUSE FLOORS',panel)
  if(isEnd()){
-  el('div','Coordinate grid · No wall data. Bright points are in the selected height band.',panel)
-  button(panel,'Wiki floor plan ↗',()=>{let d=by('viewer');d.querySelector('img').src=m.reference;d.querySelector('img').alt='End of the Line · wiki reference only';d.showModal()})
-  for(let p of m.points.filter(p=>['SHARED','Transit','Keys'].includes(p[0])))button(panel,p[1]+' · Y '+p[4],()=>focusPoint(p))
+  el('div','Approximate alignment · check stairs manually.',panel)
+  const scoutButton=button(panel,'',()=>{scout=!scout;refreshScout();layers();draw()})
+  function refreshScout(){
+   scoutButton.textContent='Pickup preview · '+(scout?'on':'off')
+   scoutButton.classList.toggle('on',scout);scoutButton.setAttribute('aria-pressed',String(scout))
+  }
+  refreshScout()
+  const jump=el('select','',panel);jump.setAttribute('aria-label','Find pickups and exits')
+  jump.add(new Option('Find pickups and exits…',''))
+  const jumps=[]
+  function addJump(title,fn){jump.add(new Option(title,String(jumps.push(fn))))}
+  for(let [i,level] of bunker.entries()){
+   const list=m.points.filter(p=>p[6]?.pickup&&pointLevel(p).layer===level[0])
+   if(!list.length)continue
+   addJump(level[1]+' · '+[...new Set(list.map(p=>p[6].pickup.split(' #')[0]))].join(' / '),()=>{
+    scout=true;refreshScout();card.hidden=true;focused=target=null
+    fl.selectedIndex=i;fl.onchange();layers()
+   })
+  }
+  for(let pt of m.points.filter(p=>['PMC','SHARED','Switch','Transit','Keys'].includes(p[0])))addJump(pt[1]+' · '+pointLevel(pt).name,()=>focusPoint(pt))
+  addJump('Reset searched spots',()=>{searched.clear();layers();draw()})
+  jump.onchange=()=>{let fn=jumps[Number(jump.value)-1];jump.selectedIndex=0;fn?.()}
+  const other=button(panel,'Other floors',()=>{
+   otherFloors=!otherFloors;localStorage.eolOther=otherFloors?'on':'off';refreshOther();draw()
+  })
+  function refreshOther(){
+   other.classList.toggle('on',otherFloors);other.setAttribute('aria-pressed',String(otherFloors))
+   other.textContent=otherFloors?'Other floors · dimmed':'Other floors · hidden'
+  }
+  refreshOther()
+  el('div','Loading plan…',panel).id='planStatus'
+  button(panel,'Fit floor',fitBunker)
+  let src=el('a','EFTarkov floor plans ↗',panel);src.href='https://www.eftarkov.com/map/6abfb97d7cf98258c40ebf11';src.target='_blank';src.rel='noreferrer'
+  button(panel,'Wiki floor plan ↗',()=>{let d=by('viewer');d.querySelector('img').src=referenceFile('eol-reference.png');d.querySelector('img').alt='End of the Line · wiki reference only';d.showModal()})
+  for(let p of m.points.filter(p=>exits.has(p[0])))button(panel,p[1]+' · F'+pointLevel(p).rank,()=>focusPoint(p))
   for(let [name,url] of [['Interactive map ↗','https://tarkov.help/en/map/end-of-the-line'],['Wiki ↗','https://escapefromtarkov.fandom.com/wiki/End_of_the_Line']]){
    let a=el('a',name,panel);a.href=url;a.target='_blank';a.rel='noreferrer'}
   return
@@ -349,7 +402,7 @@ function setPlans(){
  atlas=new Image();atlas.referrerPolicy='no-referrer'
  atlas.onload=()=>{note.textContent='Approximate alignment · Click for reference sheets';draw()}
  atlas.onerror=()=>{note.textContent='Plans offline · Height tracking still works'}
- atlas.src=m.reference
+ atlas.src=referenceFile('lighthouse-reference.png')
  for(let [name,area] of Object.entries(m.sheets))button(panel,name,()=>{
   if(!atlas?.naturalWidth){a.click();return}
   let d=by('sheet'),v=d.querySelector('canvas');v.width=area[2];v.height=area[3]
@@ -370,23 +423,66 @@ function drawPlans(){
   if(scale>base*2.2)label(place.name+' · '+fl.selectedOptions[0].text,u+ww/2,v-11,'#ffe4a3')
  }
 }
+
+// EFTarkov plans use the same 5200 x 6400 image extent. Calibrated from depot spawns and exits.
+let otherFloors=localStorage.eolOther==='on'
+const bunker=[
+ ['depot','Depot',-1000,[['Freight parking',3056,1338],['Warehouse',1770,2355],['Train platform',2973,3892],['Freight tunnel',4106,2622],['West checkpoint',2311,602],['East checkpoint',3711,602],['Vehicle tunnel',3034,5158]]],
+ ['control','Depot upper',-19,[['Control room',4046,3891],['Boiler room',4211,3545],['Maintenance',2837,4109],['Drain valve',4096,4014]]],
+ ['terragroup','TerraGroup',4.8,[['Operating room · R8',2525,2915],['Laboratory',3013,2713],['Lobby · G1',3360,3330],['Checkpoint · T1',3427,3655],['Reactor',3429,3808],['Servers',3771,3121],['Freight access',2843,3344]]],
+ ['residential','Residential',8,[['Dormitories',3319,3119],['Gym',3473,3972],['Dining hall',3654,3583],['Ventilation',3123,3900],['Storage',3713,3381]]],
+ ['medical','Medical',13,[['Lab',3204,3355],['Clinic',3509,3560],['Medical records',3450,4137],['Passage',3024,3624]]],
+ ['upper','Upper',22,[['Hall',3402,3672],['Passage',3057,3592]]]
+]
+function configureBunker(){
+ const map=maps['end-of-the-line']
+ if(!map)return
+ map.bounds=[[5200/15-212,255-6400/15],[-212,255]]
+ map.rot=0
+ map.layers=bunker.map(row=>row[0])
+ map.levels=bunker.map(([layer,name,low],i)=>({layer,name,rank:i+1,zones:[{height:[low,bunker[i+1]?.[2]??1000]}]}))
+}
+configureBunker()
+const planImages=new Map()
+async function bunkerPlan(index){
+ const key=bunker[index][0]
+ if(planImages.has(key))return planImages.get(key)
+ for(const src of ['eol-'+key+'.svg','https://www.eftarkov.com/assets/maps/6abfb97d7cf98258c40ebf11/'+(101+index)+'.svg']){
+  const pic=new Image()
+  pic.referrerPolicy='no-referrer'
+  pic.src=src
+  try{await pic.decode()}catch{continue}
+  if(pic.naturalWidth!==5200||pic.naturalHeight!==6400)continue
+  if(planImages.size>=2)planImages.delete(planImages.keys().next().value)
+  planImages.set(key,pic);return pic
+ }
+}
+function bunkerLabels(){
+ const used=[]
+ for(let [name,u,v] of bunker[fl.selectedIndex][3]){
+  let a=x+u*scale/15,b=y+v*scale/15
+  if(a<0||a>W||b<0||b>H||used.some(([i,j])=>Math.abs(i-a)<118&&Math.abs(j-b)<21))continue
+  label(name,a,b,'#d1e7ed');used.push([a,b])
+ }
+}
+function fitBunker(){
+ fit()
+ if(!fl.selectedIndex)return
+ let [a,b,d,e]=[[0,0,0,0],[2550,3220,4530,4360],[2210,2380,4120,4260],[2700,2750,4090,4260],[2700,2840,4040,4470],[2740,2800,3890,4110]][fl.selectedIndex]
+ let left=$('aside').hidden?10:220
+ scale=Math.max(base,Math.min((W-left-88)*15/(d-a),(H-60)*15/(e-b)))
+ x=(W+left-70)/2-(a+d)*scale/30;y=H/2-(b+e)*scale/30;draw()
+}
 function grid(){
  c.fillStyle='#101920';c.fillRect(x,y,w*scale,h*scale)
- for(let u=-220;u<=120;u+=20){
-  let [a,b]=screen([u,-140]);path([[a,b],[a,b+h*scale]],u===0?'#477079':'#24333c',1)
-  if(scale>1.2&&u%40===0)label('X '+u,a,b+12,'#91b1c2')
+ for(let u=-200;u<=120;u+=20){
+  let [a,b]=screen([u,255]);path([[a,b],[a,b+h*scale]],'#24333c',1)
+  if(u%40===0)label('X '+u,a,b+12,'#91b1c2')
  }
- for(let v=-120;v<=240;v+=20){
-  let [a,b]=screen([130,v]);path([[a,b],[a+w*scale,b]],v===0?'#477079':'#24333c',1)
-  if(scale>1.2&&v%40===0)label('Z '+v,a+23,b,'#91b1c2')
+ for(let v=-160;v<=240;v+=20){
+  let [a,b]=screen([-212,v]);path([[a,b],[a+w*scale,b]],'#24333c',1)
+  if(v%40===0)label('Z '+v,a+23,b,'#91b1c2')
  }
- for(let p of m.points){
-  if(!['Spawn','Locks'].includes(p[0])||active.has(p[0]))continue
-  let [u,v]=screen([p[2],p[3]])
-  c.globalAlpha=pointLevel(p).layer===fl.value?1:.28
-  c.fillStyle=p[0]==='Spawn'?'#759aab':'#ae9475';c.fillRect(u-2,v-2,4,4);c.globalAlpha=1
- }
- label('END OF THE LINE  /  '+fl.selectedOptions[0].text+'  /  COORDINATE GRID',x+w*scale/2,y+h*scale-16,'#b4cddb')
 }
 function showLevel(level){
  if(!m.levels.length)return
@@ -398,7 +494,7 @@ function followLevel(){
  if(pos&&on('floorFollow'))showLevel(levelAt(...pos))
 }
 by('floorFollow').onclick=()=>{toggle('floorFollow');followLevel()}
-function project([a,b]){let [[x0,z0],[x1,z1]]=m.bounds;return m.rot===90?[z1-b,x0-a]:[x0-a,b-z0]}
+function project([a,b]){if(isEnd())return [a+212,255-b];let [[x0,z0],[x1,z1]]=m.bounds;return m.rot===90?[z1-b,x0-a]:[x0-a,b-z0]}
 function screen(p){let [u,v]=project(p);return [x+scale*u,y+scale*v]}
 function fit(){let left=$('aside').hidden?12:249;base=Math.min((W-left-110)/w,(H-80)/h);scale=Math.max(.1,base);x=left+(W-left-96-w*scale)/2;y=(H-h*scale)/2;draw()}
 function resize(){W=cv.clientWidth;H=cv.clientHeight;let d=devicePixelRatio;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);fit()}
@@ -435,8 +531,29 @@ shotZoom.onchange=()=>{
  if(history.length){frameShot(history.at(-1));draw()}
 }
 async function floor(){
- if(isEnd()){++version;draw();return}
- let n=++version,doc=new DOMParser().parseFromString(await (await fetch(m.art+'.svg')).text(),'image/svg+xml'),svg=doc.documentElement
+ const request=version+1
+ try{await loadFloor()}catch{
+  if(request!==version)return
+  img=null;draw()
+  msg.textContent='Map image unavailable · Choose Folders or refresh game data'
+  by('folderButton').classList.add('warn')
+  if(!by('folders').open)openFolders('Cannot load '+m.art+'.svg. Choose a map folder or clear the image override.')
+ }
+}
+async function loadFloor(){
+ if(isEnd()){
+  const n=++version,idx=fl.selectedIndex
+  img=null;by('planStatus').textContent='Loading plan…';draw()
+  const pic=await bunkerPlan(idx)
+  if(n!==version)return
+  if(!pic&&!by('folders').open)openFolders('This floor is offline. Choose a folder containing eol-'+bunker[idx][0]+'.svg or use the grid.')
+  img=pic;by('planStatus').textContent=pic?bunker[idx][1]+' · Floor '+(idx+1)+' of 6':'Plan unavailable · Grid only'
+  draw();return
+ }
+ let n=++version,response=await fetch(m.art+'.svg')
+ if(!response.ok)throw Error()
+ let doc=new DOMParser().parseFromString(await response.text(),'image/svg+xml'),svg=doc.documentElement
+ if(svg.localName!=='svg')throw Error()
  for(let g of svg.children)if(g.localName==='g'&&g.id){
  let base=g.id===m.layers[0]||g.dataset.keepWithGroup===m.layers[0]
  if(!base&&g.id!==fl.value)g.style.display='none'
@@ -444,11 +561,12 @@ async function floor(){
  else g.style.display='inline'}
  svg.setAttribute('width',w*3);svg.setAttribute('height',h*3);svg.setAttribute('preserveAspectRatio','none')
  let pic=new Image(),url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}))
- pic.src=url;await pic.decode();URL.revokeObjectURL(url);if(n===version){img=pic;draw()}
+ pic.src=url;try{await pic.decode()}finally{URL.revokeObjectURL(url)}if(n===version){img=pic;draw()}
 }
 function layers(){
  let list=by('layers');list.replaceChildren()
  for(let [k,[icon,color,title]] of Object.entries(kinds)){
+  if(k==='Switch')continue
   let all=m.points.filter(p=>p[0]===k)
   if(!all.length)continue
   let count=k==='Tasks'?all.filter(visibleQuest).length:all.length
@@ -517,7 +635,10 @@ function showTip(pts,e){
 
 
 function reset(){card.hidden=true;tip.hidden=true;history=[];line=[];focused=target=null;q.value='';by('results').replaceChildren();msg.textContent='Take an in-game screenshot or load the latest one.';by('coords').textContent='Waiting for coordinates';fit()}
-function change(){localStorage.map=sel.value;m=maps[sel.value];img=null;fl.replaceChildren();for(let l of m.layers)fl.add(new Option(m.levels.find(lev=>lev.layer===l)?.name||'Main',l))
+const baseCredit=by('mapCredit').innerHTML
+function change(){localStorage.map=sel.value;m=maps[sel.value];
+ by('mapCredit').innerHTML=isEnd()?'<a href="https://www.eftarkov.com/map/6abfb97d7cf98258c40ebf11" target="_blank" rel="noreferrer">Plans by EFTarkov</a> · Tarkov.dev PvE':baseCredit
+ img=null;fl.replaceChildren();for(let l of m.layers)fl.add(new Option(m.levels.find(lev=>lev.layer===l)?.name||'Main',l))
  fl.disabled=m.layers.length===1;by('floorFollow').hidden=!m.levels.length
  by('floorFollow').classList.add('on')
  let [[a,b],[d,e]]=m.bounds;w=a-d;h=e-b;if(m.rot===90)[w,h]=[h,w]
@@ -525,7 +646,7 @@ function change(){localStorage.map=sel.value;m=maps[sel.value];img=null;fl.repla
  by('roster').textContent=m.roster.length?'Boss roster · '+[...new Set(m.roster)].join(', '):''
  by('stats').textContent=m.minutes+' min · '+m.players+' players';setPlans();layers();reset();resize();floor()}
 for(let k of Object.keys(maps).sort())sel.add(new Option(maps[k].name,k))
-sel.value=localStorage.map||'factory';sel.onchange=()=>{change();autoUI()};fl.onchange=()=>{by('floorFollow').classList.remove('on');floor()};window.onresize=resize
+sel.value=localStorage.map||'factory';sel.onchange=()=>{change();autoUI()};fl.onchange=()=>{by('floorFollow').classList.remove('on');floor();if(isEnd())fitBunker()};window.onresize=resize
 function path(pts,color,size=2,fill=false){c.beginPath();for(let p of pts)c.lineTo(...p);c.strokeStyle=color;c.lineWidth=size;c.stroke();if(fill){c.fillStyle=color+'44';c.fill()}}
 function label(t,a,b,color='#fff'){c.font='600 11px Segoe UI';let l=c.measureText(t).width;c.fillStyle='#07090bf5';c.fillRect(a-l/2-3,b-8,l+6,16);c.fillStyle=color;c.fillText(t,a,b)}
 const exits=new Set(['PMC','SCAV','SHARED'])
@@ -575,6 +696,7 @@ function drawEdges(){
  const candidates=[],groups=new Map()
  for(let p of m.points){
   const quest=p[0]==='Tasks'
+  if(isEnd()&&!otherFloors&&pointLevel(p).layer!==fl.value)continue
   if(quest){
    if(!showQuests||status(p[6].id)!=='Active'||checked(p))continue
   }else if(!showExits||!exits.has(p[0])||!active.has(p[0]))continue
@@ -739,8 +861,8 @@ function contextual(p){
 
 function draw(){
  c.clearRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle'
- if(img){c.globalAlpha=.74;c.drawImage(img,x,y,w*scale,h*scale);c.globalAlpha=1}
- if(isEnd())grid()
+ if(img){c.globalAlpha=isEnd()?1:.74;c.drawImage(img,x,y,w*scale,h*scale);c.globalAlpha=1}
+ if(isEnd()){if(img)bunkerLabels();else grid()}
  drawPlans()
  if(by('vertical')&&currentDetail)by('vertical').textContent='Objective · '+heightText(currentDetail[0])
  drawPins()
@@ -756,7 +878,40 @@ function draw(){
 }
 const journal=await get('quests.json'),filter=by('questFilter')
 const chain=await get('chain')
+const pickupDefs=[
+ ['ecc8','Junction Station','Ragman','NODE-3 invoices','Recover the NODE-3 logistics invoices in raid.','Check locomotive noses and corners by the central stairs and under the control room. Multiple spawns are possible.',[[1,2012,3561]]],
+ ['eca6','Risk Management','Peacekeeper','NODE-3 server','Recover two NODE-3 facility servers in raid.','Check P1 server racks and floor, T1 checkpoint and T2 armory tables. Other reported areas include P3, P4 and the closet between B3 and R8.',[[3,3773,3135],[3,3868,2910],[3,3760,3091],[3,3467,3652]]],
+ ['ec7d','Suspicious Med History','Therapist','NODE-3 records','Turn in six found-in-raid NODE-3 patient records.','Search the clinic and records area on the Medical floor.',[[5,3436,3875],[5,3334,3590],[5,3361,3627],[5,3493,3580],[5,3317,3381],[5,3390,3322],[5,3510,3378],[5,3493,3267],[5,3377,4034]]],
+ ['ed09','Strategic Reserve - Reconnaissance','Prapor','Tunnel map','Recover three tunnel maps in raid.','Search the train platform pallets, trailer and crates, then the control room chair, desk and partition.',[[1,3093,4147],[2,3996,3754],[2,4043,3927],[2,4042,3853],[1,3201,4151],[1,2867,3810],[1,2995,4085],[1,2951,4179],[1,3167,3763]]]
+]
+const pickupTasks={},searched=new Set()
+let scout=false
+function addPickups(){
+ const map=maps['end-of-the-line']
+ if(!map)return
+ for(let [suffix,title,trader,item,objective,note,locations] of pickupDefs){
+  let id='6afff81825e7cd0e1237'+suffix
+  if(map.points.some(p=>p[6]?.id===id))continue
+  let task=journal[id]||{title,trader,maps:['end-of-the-line'],steps:suffix==='ec7d'?[objective]:[objective,'Hand the items over to '+trader+'.'],link:'https://escapefromtarkov.fandom.com/wiki/'+title.replaceAll(' ','_'),note:note+' Pins are possible spawns. Check the objective only when the full count is met.'}
+  pickupTasks[id]=journal[id]=map.quests[id]=task
+  locations.forEach(([floor,u,v],i)=>{
+   const pickup=item+' #'+(i+1)
+   map.points.push(['Tasks',title+' · '+pickup,u/15-212,255-v/15,[0,-22,-16,6,10,16,26][floor],[],{id,step:0,approx:true,pickup}])
+  })
+ }
+ const basement=map.points.find(p=>p[1]==='Flooded Basement')
+ if(basement){
+  basement[0]='PMC'
+  basement[6]={notes:['Use the drain switch in the station control room on Depot upper. Remove your backpack before extracting. Look for stairs down the tunnel near the truck yard.']}
+  map.points.push(['Switch','Basement drain switch',4096/15-212,255-4014/15,-16,[],{approx:true,notes:['Lower the water in the station control room. The Flooded Basement exit is downstairs on Depot. Leave your backpack behind.']}])
+ }
+ const path=map.points.find(p=>p[1]==="Povodyr's Path")
+ if(path)path[6]={notes:["Bring Povodyr’s map to the ladder above the central staircase."]}
+}
+function mergeFallback(tasks){Object.assign(journal,tasks,pickupTasks)}
+
 function addChain(){
+ addPickups()
 for(const [id,task] of Object.entries(chain)){
  const upstream=journal[id]
  if(upstream)upstream.order=task.order
@@ -766,6 +921,10 @@ for(const [id,task] of Object.entries(chain)){
   if(!map)continue
   if(upstream&&(map.points.some(p=>p[6]?.id===id&&!p[6].supplement)||upstream.steps[step]!==task.steps[step]))continue
   map.quests[id]=journal[id]
+  if(slug==='end-of-the-line'){
+   const xy=({7:{1:[4497,3795],2:[4515,3680],5:[4101,3845],8:[4052,3854]},8:{1:[3361,3333],2:[3428,3655],3:[2515,2909],4:[2502,3021]},9:{0:[3407,3730],1:[3404,3830]}})[task.order]?.[step]
+   if(xy){map.points.push(['Tasks',task.title+' · '+task.steps[step],xy[0]/15-212,255-xy[1]/15,z,[],{id,step,approx:true,supplement:true}]);continue}
+  }
   const approx=!(slug==='woods'&&task.order===7)
   map.points.push(['Tasks',task.title+' · '+task.steps[step],a,b,z,[],{id,step,approx,supplement:true}])
  }
@@ -777,8 +936,8 @@ const status=id=>progress[id]?.[1]||'Unknown'
 filter.value='Active'
 filter.onchange=()=>{focused=target=null;layers();draw()}
 function stepKey(id,index){return id+'-'+(journal[id]?.stepIds?.[index]||index)}
-function checked(p){return p[0]==='Tasks'&&checks.has(stepKey(p[6].id,p[6].step))}
-function visibleQuest(p){if(checked(p))return false;let st=status(p[6].id);return filter.value==='All'||(filter.value==='Open'?st!=='Completed':st==='Active')}
+function checked(p){return p[0]==='Tasks'&&(searched.has(p[6].pickup)||checks.has(stepKey(p[6].id,p[6].step)))}
+function visibleQuest(p){if(checked(p))return false;if(scout&&p[6].pickup)return true;let st=status(p[6].id);return filter.value==='All'||(filter.value==='Open'?st!=='Completed':st==='Active')}
 function updateSync(s){
  let values=Object.values(progress),count=st=>values.filter(v=>v[1]===st).length
  by('sync').textContent=!s.logs?'No game logs found':s.importing?'Reading PvE logs…':count('Active')+' active · '+count('Completed')+' completed · '+count('Failed')+' failed'
@@ -864,6 +1023,14 @@ function detail(p,others=[]){
  if(task){
  el('b',task.trader+(task.level?' · Level '+task.level:'')+(task.xp?' · '+fmt(task.xp)+' XP':'')+(task.kappa?' · Kappa':''))
  if(task.note)el('p',task.note)
+ if(extra.pickup){
+  el('b',extra.pickup+' · '+pointLevel(p).name)
+  button(card,searched.has(extra.pickup)?'Restore this spot':'Mark spot searched',()=>{
+   if(searched.has(extra.pickup))searched.delete(extra.pickup);else searched.add(extra.pickup)
+   tip.hidden=true;layers();draw();detail(p)
+  })
+  el('small','Hides this spot until New raid. Objective progress stays unchanged.')
+ }
  if(task.order){
   button(card,'Guiding Hand · '+task.order+' / '+Object.keys(chain).length,()=>{term='';journalScope='Chain';showJournal()})
   let ref=el('a','Task directory ↗');ref.href='https://www.eftarkov.com/task/'+extra.id;ref.target='_blank';ref.rel='noreferrer'
@@ -875,7 +1042,7 @@ function detail(p,others=[]){
    try{
     let response=await fetch('link/'+extra.id,{method:'POST',body:title.value.trim()})
     if(!response.ok)throw Error()
-    Object.assign(journal,await get('fallback'));openQuest(extra.id)
+    mergeFallback(await get('fallback'));openQuest(extra.id)
    }catch{link.disabled=false;link.textContent='No objectives found · Retry'}
   })
  }
@@ -896,14 +1063,18 @@ function detail(p,others=[]){
  if(spots.length)el('h4','LOCATIONS · '+m.name.toUpperCase())
  for(let k of journal[extra.id].maps)if(maps[k]&&k!==sel.value)button(card,(maps[k].quests[extra.id]?'View on ':'Map · ')+maps[k].name,()=>{sel.value=k;sel.onchange();openQuest(extra.id)})
  for(let [i,pt] of spots.entries()){
-  let btn=button(card,(i+1)+' · '+heightText(pt)+' · '+task.steps[pt[6].step],()=>focusPoint(pt));btn.className=p===pt?'on':''
-  btn.dataset.step=pt[6].step;btn.hidden=checked(pt)
+  let btn=button(card,pt[6].pickup?(searched.has(pt[6].pickup)?'✓ ':'')+pt[6].pickup+' · '+pointLevel(pt).name:(i+1)+' · '+heightText(pt)+' · '+task.steps[pt[6].step],()=>{if(pt[6].pickup&&!checked(pt)&&!visibleQuest(pt)){scout=true;setPlans();layers()}focusPoint(pt)});btn.className=p===pt?'on':''
+  btn.dataset.step=pt[6].step;btn.hidden=checks.has(stepKey(extra.id,pt[6].step))
  }
  group(a==null?'QUEST KEYS':'KEYS ON THIS MAP',task.keys);group('RELATED PREREQUISITES',task.requires);group('ITEM REWARDS',task.rewards)
  }else if(k==='Keys'){
  let parent=el('div','');parent.className='roomInfo';lockedRoom(p,parent)
  }else{
  contextual(p)
+ if(isEnd()&&(title==='Flooded Basement'||k==='Switch')){
+  let other=m.points.find(pt=>pt[1]===(k==='Switch'?'Flooded Basement':'Basement drain switch'))
+  if(other)button(card,'Show '+other[1]+' · '+pointLevel(other).name,()=>focusPoint(other))
+ }
  for(let a of extra.notes||[])if(a&&!a.startsWith('Check your in-raid extraction'))el('p',a)
  }
  if(a!=null&&!extra.approx)el('p','X '+a+'  ·  Y '+z+'  ·  Z '+b)
@@ -959,7 +1130,7 @@ function near(e){
  return best||[]
 }
 function distance(a,b){return Math.round(Math.hypot(a[0]-b[0],a[1]-b[1]))+' m'}
-function world(e){let u=(e.offsetX-x)/scale,v=(e.offsetY-y)/scale,[[a,b],[d,f]]=m.bounds;return m.rot===90?[a-v,f-u]:[a-u,b+v]}
+function world(e){let u=(e.offsetX-x)/scale,v=(e.offsetY-y)/scale,[[a,b],[d,f]]=m.bounds;if(isEnd())return [u-212,255-v];return m.rot===90?[a-v,f-u]:[a-u,b+v]}
 cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.25:.8,e.offsetX,e.offsetY)}
 cv.onpointerdown=e=>{if(e.button)return;cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]}
 cv.onpointermove=e=>{
@@ -975,12 +1146,12 @@ cv.oncontextmenu=e=>{e.preventDefault();let point=world(e)
  if(target&&Math.hypot(point[0]-target[0],point[1]-target[1])*scale<=16)point=null
  focused=null;target=point;draw()}
 by('toggle').onclick=()=>{$('aside').hidden=!$('aside').hidden;by('toggle').setAttribute('aria-expanded',!$('aside').hidden);draw()}
-by('plus').onclick=()=>zoom(1.35);by('minus').onclick=()=>zoom(1/1.35);by('fit').onclick=fit
+by('plus').onclick=()=>zoom(1.35);by('minus').onclick=()=>zoom(1/1.35);by('fit').onclick=()=>isEnd()?fitBunker():fit()
 by('ruler').onclick=()=>{let yes=toggle('ruler');by('ruler').setAttribute('aria-pressed',yes);cv.style.cursor=yes?'crosshair':'grab';if(!yes)line=[];draw()}
 by('clear').onclick=()=>{card.hidden=true;line=[];focused=target=null;q.value='';by('results').replaceChildren();draw()}
 by('follow').onclick=()=>{shotZoom.disabled=!toggle('follow');if(history.length)frameShot(history.at(-1));draw()}
 by('trail').onclick=()=>{toggle('trail');draw()}
-by('reset').onclick=reset
+by('reset').onclick=()=>{searched.clear();reset();layers()}
 q.oninput=()=>{let r=by('results');r.replaceChildren();let t=q.value.trim().toLowerCase();if(!t)return
  for(let p of m.points.filter(p=>p[1].toLowerCase().includes(t)).slice(0,80))button(r,p[1]+' · '+heightText(p),()=>focusPoint(p))
  if(!r.children.length)r.textContent='No matches on this map'}
@@ -1005,7 +1176,7 @@ async function poll(){
  if(s.updating)reportUpdate(s.updating+'…')
  updateButton.title='RaidScope '+s.version+' · Update app from GitHub and refresh PvE data'+(s.updated?' · Last data update '+new Date(s.updated*1000).toLocaleString():'')
  if(s.progress!==rev){
- Object.assign(journal,await get('fallback'))
+ mergeFallback(await get('fallback'))
  progress=await get('progress');rev=s.progress;layers();draw()
  if(!card.hidden&&!card.contains(document.activeElement)){
   let scroll=card.scrollTop
@@ -1016,7 +1187,7 @@ async function poll(){
  }
  updateSync(s)
  logFound=s.logs
- if(!ready||s.raid?.[0]!==raid?.[0]){raid=s.raid;syncRaid()}
+ if(!ready||s.raid?.[0]!==raid?.[0]){searched.clear();raid=s.raid;syncRaid()}
  if(ready&&(!auto||!raid||raid[1]===sel.value))for(let p of [...last].reverse())if(p[0]>seen&&(!auto||!raid||(maps[raid[1]]&&p[0]>=raid[0])))locate(p)
  seen=Math.max(seen,last[0]?.[0]||0);ready=true
  }catch{by('watch').textContent='Server disconnected'}finally{setTimeout(poll,650)}
@@ -1055,10 +1226,10 @@ updateButton.onclick=async()=>{
   if(!committed){reportUpdate(result.app+' · '+summary);return}
   let [nextMaps,nextJournal,nextCatalog,nextPrices]=await Promise.all(['maps.json','quests.json','catalog.json','prices.json'].map(get))
   let oldFloor=fl.value,oldView={x,y,scale,history,line,target,follow:on('floorFollow'),message:msg.textContent,coords:by('coords').textContent}
-  Object.assign(maps,nextMaps)
+  Object.assign(maps,nextMaps);configureBunker()
   for(let key in journal)delete journal[key]
   Object.assign(journal,nextJournal);catalog=nextCatalog;prices=nextPrices;keyMeta=null;lookup=null;priceTime=Date.now()
-  addChain();Object.assign(journal,await get('fallback'))
+  addChain();mergeFallback(await get('fallback'))
   change()
   ;({x,y,scale,history,line,target}=oldView)
   by('floorFollow').classList.toggle('on',oldView.follow)
@@ -1069,7 +1240,90 @@ updateButton.onclick=async()=>{
  }catch{reportUpdate(committed?'Saved data. Reload RaidScope to apply it.':'Update failed · Previous data retained')}
  finally{updateButton.disabled=false;updateButton.textContent='Update'}
 }
+const folderBox=by('folders'),folderMsg=by('folderMsg'),folderButton=by('folderButton')
+let folderInfo=await get('folders').catch(()=>null)
+function referenceFile(name){return folderInfo?.references.includes(name)?name:m.reference}
+async function sendFolders(route,value){
+ const r=await fetch(route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)})
+ const data=await r.json()
+ if(!r.ok)throw Error(data.error||'Could not save folders')
+ return data
+}
+function folderWarnings(info){
+ if(!info)return 'Restart the updated RaidScope application to use folder settings.'
+ return [!info.shotsOK&&'Screenshots unavailable',!info.logsOK&&'Game logs unavailable',!info.imagesOK&&'Image folder unavailable',info.missing.length&&'Missing '+info.missing.join(', ')].filter(Boolean).join(' · ')
+}
+function openFolders(reason=''){
+ const info=folderInfo
+ if(!info){reportUpdate(folderWarnings(info));return}
+ by('folderFields').replaceChildren()
+ for(let [k,title,hint] of [
+  ['shots','Screenshots','Select the folder where Tarkov saves Print Screen files.'],
+  ['logs','Game logs','Select the Logs folder containing log_ sessions or its game folder.'],
+  ['images','Map images · optional','Bundled maps work automatically. End of the Line loads online unless local plans are available.']
+ ]){
+  let host=by('folderFields'),label=el('label',title,host),row=el('div','',host),input=el('input','',row)
+  row.className='path';input.id='path-'+k;label.htmlFor=input.id;input.value=info.saved[k]||''
+  input.placeholder=k==='images'?'Use included and online images':'Auto-detect'
+  input.title=hint;input.autocomplete='off'
+  let browse=button(row,'Browse',async()=>{
+   browse.disabled=true;by('saveFolders').disabled=true;folderMsg.textContent='Choose a folder in the Windows dialog.'
+   try{let {path}=await sendFolders('browse',k);if(path)input.value=path;folderMsg.textContent=''}
+   catch(e){folderMsg.textContent=e.message+' You can also paste a folder path.'}
+   finally{browse.disabled=false;by('saveFolders').disabled=false}
+  })
+  browse.setAttribute('aria-label','Browse '+title)
+  button(row,'Auto',()=>{input.value='';input.focus()}).setAttribute('aria-label','Reset '+title+' to automatic')
+  const places=el('select','',host)
+  places.setAttribute('aria-label','Common locations for '+title)
+  places.add(new Option('Common locations · select a path…',''))
+  for(const place of info.common[k]){
+   let option=new Option((place.exists?'Found':'Missing')+' · '+place.label+' · '+place.path,place.path)
+   option.title=place.path;places.add(option)
+  }
+  places.onchange=()=>{
+   if(!places.value)return
+   input.value=places.value
+   folderMsg.textContent=info.common[k].find(v=>v.path===places.value).exists?'Selection ready · Save folders to apply.':'Example location only. Use Browse to find the folder on this PC.'
+   places.selectedIndex=0
+   input.focus()
+  }
+  el('small',hint,host)
+  el('small',k==='images'?info.plans+' of 6 bunker plans local · '+(info.images||'Default sources'):(info[k+'OK']?'Found · ':'Unavailable · ')+(info[k]||'No folder detected')+(k==='shots'?' · '+info.status:''),host)
+ }
+ by('formats').textContent='Use matching map layouts and file names. '+info.formats.join(', ')
+ folderMsg.textContent=reason||folderWarnings(info)
+ if(!folderBox.open)folderBox.showModal()
+}
+folderButton.onclick=async()=>{
+ folderInfo=await get('folders').catch(()=>null);openFolders()
+}
+by('skipFolders').onclick=()=>folderBox.close()
+by('saveFolders').onclick=async()=>{
+ const values=Object.fromEntries(['shots','logs','images'].map(k=>[k,by('path-'+k).value]))
+ by('saveFolders').disabled=true
+ try{
+  const old=folderInfo
+  folderInfo=await sendFolders('folders',values)
+  if(old.logs!==folderInfo.logs){
+   for(const [id,t] of Object.entries(journal))if(t.fallback)delete journal[id]
+   progress={};rev=-1;raid=null
+  }
+  if(old.shots!==folderInfo.shots||old.logs!==folderInfo.logs){seen=0;last=[];ready=false;reset()}
+  planImages.clear();setPlans();layers();floor()
+  folderBox.close()
+  let warning=folderWarnings(folderInfo)
+  folderButton.classList.toggle('warn',!!warning)
+  reportUpdate('Folders saved · '+(warning||folderInfo.status))
+ }catch(e){folderMsg.textContent=e.message}
+ finally{by('saveFolders').disabled=false}
+}
 setupUI();change()
+if(folderInfo&&folderWarnings(folderInfo)){
+ folderButton.classList.add('warn')
+ by('skipFolders').textContent='Use maps only'
+ openFolders()
+}
 const resume=JSON.parse(sessionStorage.raidResume||'null')
 sessionStorage.removeItem('raidResume')
 if(resume&&Date.now()-resume.time<120000){

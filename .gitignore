@@ -16,3 +16,6 @@ wiki-cache.json
 .env
 .venv/
 .raid-update-*/
+folders.json
+folders.tmp
+eol-*.svg

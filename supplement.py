@@ -124,9 +124,10 @@ class Fallback:
         return True
     def worker(self,events,state,known):
         while True:
-            pending=[q for q in self.tasks(events,known()) if self.cache.get(q,{}).get('expires',0)<time.time()
+            snapshot=events.copy()
+            pending=[q for q in self.tasks(snapshot,known()) if self.cache.get(q,{}).get('expires',0)<time.time()
                      and not self.cache.get(q,{}).get('manual')]
             if pending:
-                q=max(pending,key=lambda i:(events[i][1]=='Active',events[i][0]))
+                q=max(pending,key=lambda i:(snapshot[i][1]=='Active',snapshot[i][0]))
                 if self.resolve(q):state['progress']+=1
             time.sleep(2 if pending else 5)
