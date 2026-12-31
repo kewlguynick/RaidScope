@@ -8,7 +8,15 @@ A lightweight Windows companion for Escape from Tarkov PvE. Follow your position
 2. Extract the entire folder. Keep the files together and run **RaidScope.exe**.
 3. Keep the console open while playing. Take an in-game screenshot to recenter the map. Close the console to stop.
 
-To run from source with Python 3.10 or newer, run `python -B server.py` from the repository directory. No extra runtime packages are required. For a Windows executable, install PyInstaller and run `python -m PyInstaller --onefile --name RaidScope server.py`. Place the resulting executable alongside index.html and the data files.
+To run from source with Python 3.10 or newer, run `python -B server.py` from the repository directory. No extra runtime packages are required. To rebuild the standalone Windows executable and ZIP, install PyInstaller and run `.\build.ps1` from a clean checkout. Run `python -B test_portability.py` to check both launcher layouts using synthetic files.
+
+## Steam and Battlestate Launcher
+
+Each player runs their own copy. RaidScope uses public map data and the coordinates and camera rotation in that player’s in-game screenshot filename. Take a screenshot with Tarkov’s own key, normally Print Screen. Steam F12 and Windows screen captures usually lack the coordinates. No shared game installation, original developer files or calibration photos are needed.
+
+On Windows, Auto checks the Steam and Battlestate install registry keys, Steam libraryfolders.vdf, the Escape from Tarkov app manifest and common directories on fixed drives. It looks for both build/Logs and Logs and prefers the most recently used application logs. It checks redirected Documents, local Documents and OneDrive for coordinate screenshots. If you installed the game somewhere else, choose your Steam library or game installation under Folders. A saved path overrides automatic selection.
+
+Without game logs, select the map manually. Without coordinate screenshots, the app remains a map and reference tool. Optional wiki images, online End of the Line artwork, price refreshes and data updates need internet. Steam and launcher log formats can change with patches.
 
 ## Folder setup
 

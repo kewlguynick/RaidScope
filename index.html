@@ -166,7 +166,7 @@ tbody tr:hover{background:#19252b}
 
 <dialog id="folders" aria-labelledby="folderHeading">
 <h2 id="folderHeading">RaidScope folders</h2>
-<p>Choose your game folders or leave a field blank for automatic detection. You can use maps without tracking.</p>
+<p>Auto checks Steam libraries, Battlestate installs, Windows Documents and OneDrive. Leave fields blank to follow the latest activity. You can use maps without tracking.</p>
 <div id="folderFields"></div>
 <details><summary>Supported local map images</summary><small id="formats"></small></details>
 <div id="folderMsg" role="status"></div>
@@ -1214,8 +1214,15 @@ function locate([time,...pos]){
  draw()
 }
 by('latest').onclick=()=>{if(last.length&&(!auto||!raid||sel.value===raid[1]&&last[0][0]>=raid[0]))locate(last[0]);else msg.textContent='No current raid screenshot yet'}
+let sourceRevision=null
 async function poll(){
  try{let s=await get('shots');last=s.shots;by('watch').textContent='● '+s.status
+ if(sourceRevision!==null&&s.sourceRevision!==sourceRevision){
+  for(const [id,t] of Object.entries(journal))if(t.fallback)delete journal[id]
+  progress={};rev=-1;raid=null;ready=false;seen=0;reset()
+  reportUpdate('Detected a newer Tarkov session · Tracking folders changed')
+ }
+ sourceRevision=s.sourceRevision
  if(s.updating)reportUpdate(s.updating+'…')
  updateButton.title='RaidScope '+s.version+' · Update app from GitHub and refresh PvE data'+(s.updated?' · Last data update '+new Date(s.updated*1000).toLocaleString():'')
  if(s.progress!==rev){
@@ -1231,7 +1238,7 @@ async function poll(){
  updateSync(s)
  logFound=s.logs
  if(!ready||s.raid?.[0]!==raid?.[0]){searched.clear();raid=s.raid;syncRaid()}
- if(ready&&(!auto||!raid||raid[1]===sel.value))for(let p of [...last].reverse())if(p[0]>seen&&(!auto||!raid||(maps[raid[1]]&&p[0]>=raid[0])))locate(p)
+ if((ready||auto&&raid&&maps[raid[1]]&&last[0]?.[0]>=raid[0])&&(!auto||!raid||raid[1]===sel.value))for(let p of (ready?[...last].reverse():last.slice(0,1)))if(p[0]>seen&&(!auto||!raid||(maps[raid[1]]&&p[0]>=raid[0])))locate(p)
  seen=Math.max(seen,last[0]?.[0]||0);ready=true
  }catch{by('watch').textContent='Server disconnected'}finally{setTimeout(poll,650)}
 }
@@ -1294,15 +1301,15 @@ async function sendFolders(route,value){
 }
 function folderWarnings(info){
  if(!info)return 'Restart the updated RaidScope application to use folder settings.'
- return [!info.shotsOK&&'Screenshots unavailable',!info.logsOK&&'Game logs unavailable',!info.imagesOK&&'Image folder unavailable',info.missing.length&&'Missing '+info.missing.join(', ')].filter(Boolean).join(' · ')
+ return [!info.shotsOK&&'Screenshots unavailable',info.status==='No coordinates found'&&'No coordinate filenames · Use Tarkov Print Screen',!info.logsOK&&'Game logs unavailable',!info.imagesOK&&'Image folder unavailable',info.missing.length&&'Missing '+info.missing.join(', ')].filter(Boolean).join(' · ')
 }
 function openFolders(reason=''){
  const info=folderInfo
  if(!info){reportUpdate(folderWarnings(info));return}
  by('folderFields').replaceChildren()
  for(let [k,title,hint] of [
-  ['shots','Screenshots','Select the folder where Tarkov saves Print Screen files.'],
-  ['logs','Game logs','Select the Logs folder containing log_ sessions or its game folder.'],
+  ['shots','Screenshots','Use Tarkov’s in-game screenshot key. Select Screenshots or its parent folder.'],
+  ['logs','Game logs','Choose a Steam library, game installation or Logs folder.'],
   ['images','Map images · optional','Bundled maps work automatically. End of the Line loads online unless local plans are available.']
  ]){
   let host=by('folderFields'),label=el('label',title,host),row=el('div','',host),input=el('input','',row)

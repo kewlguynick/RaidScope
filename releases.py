@@ -2,7 +2,7 @@
 import hashlib,io,json,os,re,secrets,shutil,subprocess,sys,tempfile,time,urllib.request,zipfile
 from pathlib import Path
 
-VERSION='1.5.0'
+VERSION='1.6.0'
 API='https://api.github.com/repositories/1517221973/releases/latest'
 BASE='https://github.com/kewlguynick/RaidScope/releases/download/'
 ASSET='RaidScope-Windows.zip'

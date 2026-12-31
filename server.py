@@ -49,9 +49,7 @@ def read_config():
 settings=read_config()
 location_lock=threading.RLock()
 picker_lock=threading.Lock()
-default_shots=documents()/'Escape from Tarkov'/'Screenshots'
-if len(sys.argv)>1 and sys.argv[1]!='--test':default_shots=Path(sys.argv[1]).absolute()
-folder=Path(settings.get('shots',default_shots))
+explicit_shots=Path(sys.argv[1]).absolute() if len(sys.argv)>1 and sys.argv[1]!='--test' else None
 images=Path(settings['images']) if settings.get('images') else None
 STANDARD={n+'.svg' for n in 'customs factory ground-zero interchange lighthouse reserve shoreline streets-of-tarkov terminal woods'.split()}
 PLANS={'eol-'+n+'.svg' for n in 'depot control terragroup residential medical upper'.split()}
@@ -82,16 +80,14 @@ def common_locations():
         seen.add(key)
         choices[kind].append(dict(label=label,path=str(path),exists=available(path)))
     home=Path.home()
-    for name,base in [('Windows Documents',documents()),('Local Documents',home/'Documents'),
-                      ('OneDrive',Path(os.environ.get('OneDrive') or home/'OneDrive')/'Documents')]:
-        offer('shots',name,base/'Escape from Tarkov'/'Screenshots')
-    offer('shots','Pictures',home/'Pictures'/'Screenshots')
+    for label,path in screenshot_locations():offer('shots',label,path)
+    if explicit_shots:offer('shots','Launch folder',explicit_shots)
     for p in typical_logs:
         if not available(p) and p.drive not in ('C:','D:'):continue
         offer('logs','Steam' if 'steamapps' in str(p) else 'Battlestate Games',p)
     if logs:offer('logs','Current game logs',logs)
     if any((ROOT/name).is_file() for name in ART):offer('images','RaidScope installation',ROOT)
-    if data_dir!=BUNDLE:offer('images','Updated maps',data_dir)
+    if data_dir not in (BUNDLE,ROOT):offer('images','Updated maps',data_dir)
     offer('images','Custom map folder',documents()/'RaidScope'/'Maps')
     offer('images','Extracted download',home/'Downloads'/'RaidScope')
     for entries in choices.values():entries.sort(key=lambda x:not x['exists'])
@@ -119,14 +115,19 @@ def configure(values):
             raise ValueError(label+' needs a full local folder path.')
         if not available(path):raise ValueError(label+' folder is missing or unreadable.')
         if k=='logs':
-            if (path/'Logs').is_dir():path=path/'Logs'
-            if any(path.glob('*application*.log')):path=path.parent
-            if any(path.iterdir()) and not any(d.is_dir() and (d.name.startswith('log_') or any(d.glob('*application*.log'))) for d in path.iterdir()):
-                raise ValueError('Choose Tarkov’s Logs folder containing the log_ session folders.')
+            path=resolve_logs(path)
+            if not sessions(path) and (any(path.iterdir()) or path.name.lower()!='logs'):
+                raise ValueError('Choose the game installation, Steam library or Logs folder containing log_ sessions.')
+        if k=='shots':
+            for option in (path/'Escape from Tarkov'/'Screenshots',path/'Screenshots'):
+                if option.is_dir():
+                    path=option
+                    break
         if k=='images' and not any((path/n).is_file() for n in ART):
             raise ValueError('No matching map images. See the file names below.')
         clean[k]=str(path)
     with location_lock:
+        discover()
         CONFIG.parent.mkdir(parents=True,exist_ok=True)
         tmp=CONFIG.with_suffix('.tmp')
         tmp.write_text(json.dumps(clean),encoding='utf8')
@@ -134,7 +135,7 @@ def configure(values):
         settings=clean
         folder=Path(clean.get('shots',default_shots))
         images=Path(clean['images']) if 'images' in clean else None
-        selected=Path(clean['logs']) if 'logs' in clean else next((p for p in paths if available(p)),None)
+        selected=Path(clean['logs']) if 'logs' in clean else latest_logs(paths)
         if selected!=logs:
             logs=selected
             events.clear()
@@ -146,13 +147,18 @@ def configure(values):
 
 def parse(s):
     try:
-        _,xyz,quat,_=s.split('_',3)
-        x,y,z=map(float,xyz.split(','))
-        a,b,c,d=map(float,quat.split(','))
+        # Match the coordinate and quaternion fields, regardless of the date prefix.
+        fields=Path(s).stem.split('_')
+        for xyz,quat in zip(fields,fields[1:]):
+            if xyz.count(',')!=2 or quat.count(',')!=3:continue
+            x,y,z=map(float,xyz.strip(' ()[]').split(','))
+            a,b,c,d=map(float,quat.strip(' ()[]').split(','))
+            break
+        else:return
         if not all(map(math.isfinite,[x,y,z,a,b,c,d])) or not .98<a*a+b*b+c*c+d*d<1.02:return
         return [x,z,y,math.degrees(math.atan2(2*(a*c+b*d),1-2*(a*a+b*b)))%360]
     except ValueError:return
-state={'shots':[],'status':'Starting'}
+state={'shots':[],'status':'Starting','sourceRevision':0}
 def scan():
     try:
         files=sorted((e for e in os.scandir(folder) if e.name.lower().endswith(('.png','.jpg','.jpeg'))),key=lambda e:e.stat().st_mtime_ns,reverse=True)
@@ -165,17 +171,135 @@ def scan():
     except OSError:state.update(status='Folder unavailable',shots=[])
 
 scenes={'factory_day':'factory','factory_night':'factory','customs':'customs','woods':'woods','rezerv_base':'reserve','shopping_mall':'interchange','lighthouse':'lighthouse','shoreline':'shoreline','city':'streets-of-tarkov','sandbox':'ground-zero','sandbox_high':'ground-zero','sandbox_start':'ground-zero','terminal':'terminal'}
-paths=[Path(d+':/')/sub/'Logs' for d in 'DCGEF' for sub in ('SteamLibrary/steamapps/common/Escape from Tarkov/build','Program Files (x86)/Steam/steamapps/common/Escape from Tarkov/build','Battlestate Games/EFT','Battlestate Games/Escape from Tarkov')]
-typical_logs=paths.copy()
-if len(sys.argv)>3 and '--test' in sys.argv: paths=[Path(sys.argv[3])]
-logs=Path(settings['logs']) if 'logs' in settings else next((p for p in paths if available(p)),None)
+def fixed_drives():
+    if os.name!='nt':return []
+    import ctypes
+    kernel=ctypes.windll.kernel32
+    mask=kernel.GetLogicalDrives()
+    return [Path(chr(65+i)+':/') for i in range(26) if mask & (1<<i) and kernel.GetDriveTypeW(chr(65+i)+':\\')==3]
+
+def registry_paths():
+    steam,launcher=[],[]
+    if os.name!='nt':return steam,launcher
+    import winreg
+    keys=[(r'Software\Valve\Steam','SteamPath',steam),
+          (r'Software\Valve\Steam','InstallPath',steam),
+          (r'Software\Microsoft\Windows\CurrentVersion\Uninstall\EscapeFromTarkov','InstallLocation',launcher)]
+    for hive in (winreg.HKEY_CURRENT_USER,winreg.HKEY_LOCAL_MACHINE):
+        for view in (winreg.KEY_WOW64_32KEY,winreg.KEY_WOW64_64KEY):
+            for key,name,out in keys:
+                try:
+                    with winreg.OpenKey(hive,key,0,winreg.KEY_READ|view) as handle:
+                        raw=winreg.QueryValueEx(handle,name)[0]
+                    if isinstance(raw,str):
+                        path=Path(os.path.expandvars(raw.strip('"')))
+                        if path.is_absolute() and len(path.drive)==2:out.append(path)
+                except OSError:pass
+    return list(dict.fromkeys(steam)),list(dict.fromkeys(launcher))
+
+def vdf_entries(file,key):
+    try:
+        with file.open(encoding='utf-8-sig',errors='replace') as stream:
+            source=stream.read(2_000_000)
+        return [v.replace('\\\\','\\') for v in re.findall(r'"'+key+r'"\s*"([^"\r\n]+)"',source,re.I)]
+    except OSError:return []
+
+def steam_installs(library):
+    apps=library/'steamapps'
+    names=vdf_entries(apps/'appmanifest_3932890.acf','installdir')+['Escape from Tarkov']
+    return [apps/'common'/name for name in dict.fromkeys(names)
+            if name and Path(name).name==name and name not in ('.','..')]
+
+def game_installs(steam,launcher,drives):
+    libraries=list(steam)
+    for drive in drives:
+        libraries.extend([drive/'SteamLibrary',drive/'Program Files (x86)'/'Steam',drive/'Steam'])
+    roots=list(dict.fromkeys(libraries))
+    for root in roots:
+        for raw in vdf_entries(root/'steamapps'/'libraryfolders.vdf','path'):
+            path=Path(raw)
+            if path.is_absolute() and len(path.drive)==2:libraries.append(path)
+    games=list(launcher)
+    for library in dict.fromkeys(libraries):games.extend(steam_installs(library))
+    for drive in drives:
+        games.extend([drive/'Battlestate Games'/'EFT',drive/'Battlestate Games'/'Escape from Tarkov',drive/'EFT',drive/'Escape from Tarkov'])
+    return list(dict.fromkeys(games))
+
+def log_options(game):
+    return (game/'build'/'Logs',game/'Logs')
+
+def sessions(base):
+    try:
+        return sorted((d for d in base.iterdir() if d.is_dir() and d.name.lower().startswith('log_')),
+                      key=lambda d:d.stat().st_mtime_ns,reverse=True)
+    except OSError:return []
+
+def log_score(path):
+    if not available(path):return -1
+    times=[]
+    for d in sessions(path)[:5]:
+        for f in d.glob('*application*.log'):
+            try:times.append(f.stat().st_mtime_ns)
+            except OSError:pass
+    return max(times,default=0)
+
+def latest_logs(options):
+    best=max(((log_score(p),-i,p) for i,p in enumerate(options)),default=(-1,0,None))
+    return best[2] if best[0]>=0 else None
+
+def resolve_logs(path):
+    if path.name.lower().startswith('log_') and any(path.glob('*application*.log')):return path.parent
+    if path.name.lower()=='logs' or sessions(path):return path
+    candidates=list(log_options(path))
+    if (path/'steamapps').is_dir():
+        for install in steam_installs(path):candidates.extend(log_options(install))
+    return latest_logs(candidates) or path
+
+def screenshot_locations():
+    roots=[('Windows Documents',documents()),('Local Documents',Path.home()/'Documents')]
+    for name in ('OneDrive','OneDriveConsumer','OneDriveCommercial'):
+        root=os.environ.get(name)
+        if root:roots.append(('OneDrive',Path(root)/'Documents'))
+    roots.append(('OneDrive',Path.home()/'OneDrive'/'Documents'))
+    return list(dict.fromkeys((name,base/'Escape from Tarkov'/'Screenshots') for name,base in roots))
+
+def latest_shots(options):
+    best=-2
+    selected=options[0]
+    for path in dict.fromkeys(options):
+        try:
+            with os.scandir(path) as files:
+                score=max((f.stat().st_mtime_ns for f in files if f.name.lower().endswith(('.png','.jpg','.jpeg')) and parse(f.name)),default=0)
+        except OSError:score=-1
+        if score>best:selected,best=path,score
+    return selected
+
+def discover():
+    global paths,typical_logs,default_shots,shot_paths
+    if TEST:
+        paths=[Path(sys.argv[3])] if len(sys.argv)>3 else []
+        typical_logs=[Path(d+':/')/sub/'Logs' for d in 'CD' for sub in
+                      ('SteamLibrary/steamapps/common/Escape from Tarkov/build','Battlestate Games/EFT')]
+    else:
+        games=game_installs(*registry_paths(),fixed_drives())
+        paths=list(dict.fromkeys(p for game in games for p in log_options(game)))
+        typical_logs=[p for p in paths if available(p) or (p.drive in ('C:','D:') and
+                      (str(p).lower().endswith(r'\battlestate games\eft\logs') or
+                       str(p).lower().endswith(r'\steamlibrary\steamapps\common\escape from tarkov\build\logs')))]
+    shot_paths=[explicit_shots] if explicit_shots else list(dict.fromkeys(p for _,p in screenshot_locations()))
+    default_shots=latest_shots(shot_paths)
+
+discover()
+folder=Path(settings['shots']) if 'shots' in settings else default_shots
+logs=Path(settings['logs']) if 'logs' in settings else latest_logs(paths)
+
 state.update(logs=bool(logs),raid=None)
 logstamp=None
 def detect():
     global logstamp
     if not logs:return
     try:
-        dirs=sorted((p for p in logs.iterdir() if p.is_dir()),reverse=True)[:2]
+        dirs=sessions(logs)[:3]
         files=sorted((p for d in dirs for p in d.glob('*application*.log')),key=lambda p:p.stat().st_mtime_ns,reverse=True)
         if not files:return
         stamp=(files[0],files[0].stat().st_size)
@@ -184,7 +308,7 @@ def detect():
         for f in files[:3]:
             with f.open('rb') as stream:
                 stream.seek(max(0,f.stat().st_size-1500000))
-                hits=re.findall(rb'(?m)^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)[^\r\n]*?scene preset path:maps/([\w]+)\.bundle',stream.read())
+                hits=re.findall(rb'(?m)^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)[^\r\n]*?scene preset path:\s*maps/([\w]+)\.bundle',stream.read(),re.I)
             if hits:
                 ts,key=hits[-1]
                 key=key.decode().lower().removesuffix('_preset')
@@ -201,7 +325,7 @@ required=['maps.json','quests.json','catalog.json','prices.json','keyinfo.json']
 data_dir=ROOT if all((ROOT/f).is_file() for f in required) else BUNDLE
 if pointer.is_file() and pointer.read_text().strip() in ('data-a','data-b'):
     candidate=ROOT/pointer.read_text().strip()
-    if all((candidate/f).is_file() for f in ['maps.json','quests.json','catalog.json','prices.json']):data_dir=candidate
+    if all((candidate/f).is_file() for f in required):data_dir=candidate
 if not all((data_dir/n).is_file() for n in required):
     selected=pick_directory('Choose the extracted RaidScope folder containing maps.json and quests.json')
     if not selected or not all((Path(selected)/n).is_file() for n in required):sys.exit('Extract the complete RaidScope release and try again.')
@@ -217,13 +341,13 @@ state.update(progress=0,importing=bool(logs))
 def import_session(directory):
     # Only use notifications recorded while the application explicitly reports PvE.
     modes=[]
-    for f in sorted(directory.glob('*application_*.log')):
+    for f in sorted(directory.glob('*application*.log')):
         for line in f.read_text(encoding='utf8',errors='replace').splitlines():
             if 'Session mode: ' in line:
                 modes.append((line[:23],line.split('Session mode: ')[1].strip().lower()))
     if not any(mode=='pve' for _,mode in modes):return
     modes.sort()
-    for f in sorted(directory.glob('*push-notifications_*.log')):
+    for f in sorted(directory.glob('*push-notifications*.log')):
         data=f.read_text(encoding='utf8',errors='replace')
         for part in re.split(r'(?m)(?=^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}\|)',data):
             if '"templateId"' not in part or '{' not in part:continue
@@ -249,11 +373,12 @@ def history_worker():
             if previous!=current:
                 previous=current
                 stamps={}
-            dirs=sorted((d for d in current.iterdir() if d.is_dir()),reverse=True)
+            if not available(current):raise OSError()
+            dirs=sessions(current)
             before=events.copy()
             for directory in (dirs if state['importing'] else dirs[:3]):
                 try:
-                    stamp=tuple((f.name,f.stat().st_size,f.stat().st_mtime_ns) for f in directory.glob('*push-notifications_*.log'))
+                    stamp=tuple((f.name,f.stat().st_size,f.stat().st_mtime_ns) for f in directory.glob('*push-notifications*.log'))
                     if not stamp or stamps.get(directory)==stamp:continue
                     with location_lock:
                         if current!=logs:break
@@ -268,10 +393,32 @@ def history_worker():
         except OSError:
             state['logs']=False
         time.sleep(3)
+def check_sources():
+    global logs,folder,logstamp
+    # Only auto-follow known game locations. Never move an explicit user choice.
+    if 'logs' not in settings and (not logs or len(paths)>1):
+        candidate=latest_logs(paths)
+        if candidate and candidate!=logs:
+            logs=candidate
+            logstamp=None
+            events.clear()
+            state.update(raid=None,logs=True,importing=True,progress=state['progress']+1,sourceRevision=state['sourceRevision']+1)
+            detect()
+    if 'shots' not in settings and len(shot_paths)>1:
+        candidate=latest_shots(shot_paths)
+        if candidate!=folder and available(candidate):
+            folder=candidate
+            scan()
+            state['sourceRevision']+=1
+
 def watch():
     stamp=None
+    next_check=time.monotonic()+20
     while True:
-        try: current=folder.stat().st_mtime_ns
+        if time.monotonic()>=next_check:
+            with location_lock:check_sources()
+            next_check=time.monotonic()+20
+        try: current=(folder,folder.stat().st_mtime_ns)
         except OSError:current=-1
         with location_lock:
             if current!=stamp:scan();stamp=current
