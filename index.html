@@ -121,7 +121,49 @@ tbody tr:hover{background:#19252b}
 #folders .actions{display:flex;gap:7px;justify-content:flex-end;margin-top:12px}
 #folderMsg{color:#ffce86;overflow-wrap:anywhere}#folderButton.warn{color:#ffce86;border-color:#a27342}
 @media(max-width:920px){header{overflow-x:auto}header>*{flex-shrink:0}}
+#squad{background:#10171c;border:1px solid #485962;color:#e3eff0;font:13px/1.45 "Segoe UI",sans-serif;width:min(430px,88vw);padding:16px;max-height:85vh;overflow:auto}
+#squad::backdrop{background:#0009}
+#squad h2{font-size:17px;margin:0;flex:1}
+#squad p{color:#adbec7;font-size:12px;margin:6px 0 12px}
+#squad #sqStatus{color:#8ef1ce;margin-top:10px}
+#squad button{padding:5px 9px}
+#squad .sqrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#squad label{display:block;margin-top:6px}
+#squad input[type=checkbox]{accent-color:#62dfb8;vertical-align:middle}
+#sqName,#squad textarea{box-sizing:border-box;width:100%;padding:6px;background:#080e12;border:1px solid #364750;color:#ddf5f3;margin:4px 0;resize:vertical}
+#squad textarea{font:11px Consolas,monospace;overflow-wrap:anywhere}
+#sqRoster .sqrow{border-bottom:1px solid #293840;padding:6px 0}
+#sqRoster span{flex:1;font-size:12px}
+#sqLeave{color:#ffaba0}
+#sqLeave,#sqAdd{margin-top:10px}
+@media(max-width:1170px){header #watch{display:none}}
+
 </style>
+<dialog id="squad" aria-labelledby="squadTitle">
+<div class="sqrow"><h2 id="squadTitle">Squad</h2><button id="sqClose" aria-label="Close squad panel">×</button></div>
+<p id="sqStatus" role="status">Create an invite or paste one from your squad leader.</p>
+<div id="sqRoster"></div>
+<label for="sqName">Callsign</label>
+<input id="sqName" maxlength="18" placeholder="Your callsign" autocomplete="off">
+<div class="sqrow"><label><input id="sqShare" type="checkbox" checked> Share screenshot position</label>
+<label><input id="sqPins" type="checkbox" checked> Share waypoints</label></div>
+<p>Shares your callsign, map and enabled markers with everyone in this squad. Only right-clicks and Set waypoint send pins. The host forwards markers. Closing this panel keeps you connected.</p>
+<div id="sqSetup">
+<label><input type="checkbox" id="sqNet" checked> Internet connection · Google STUN</label>
+<p>Direct connections can reveal network addresses. Exchange codes privately with trusted players. Uncheck for LAN only. Some networks block direct connections.</p>
+<div class="sqrow"><button id="sqInvite" class="on">Create invite</button><button id="sqJoin">Join squad</button></div>
+</div>
+<div id="sqExchange" hidden>
+<label id="sqOutLabel" for="sqOut">Your code</label>
+<textarea id="sqOut" rows="2" readonly spellcheck="false"></textarea>
+<button id="sqCopy">Copy code</button>
+<label id="sqInLabel" for="sqIn">Paste code</label>
+<textarea id="sqIn" rows="3" spellcheck="false" maxlength="16384" autocomplete="off"></textarea>
+<div class="sqrow"><button id="sqApply" class="on">Connect</button><button id="sqCancel">Cancel</button></div>
+</div>
+<div class="sqrow"><button id="sqAdd" hidden>Invite another</button><button id="sqLeave" hidden>Leave squad</button></div>
+</dialog>
+
 <dialog id="folders" aria-labelledby="folderHeading">
 <h2 id="folderHeading">RaidScope folders</h2>
 <p>Choose your game folders or leave a field blank for automatic detection. You can use maps without tracking.</p>
@@ -131,7 +173,7 @@ tbody tr:hover{background:#19252b}
 <div class="actions"><button id="skipFolders">Close</button><button id="saveFolders" class="on">Save folders</button></div>
 </dialog>
 <dialog id="viewer" onclick="this.close()"><img alt="" referrerpolicy="no-referrer"></dialog>
-<dialog id="sheet" onclick="this.close()" style="background:#10171b;border:1px solid #415865;padding:6px;cursor:zoom-out"><canvas style="width:auto;height:auto;max-width:86vw;max-height:84vh;cursor:zoom-out"></canvas></dialog><header><strong><b>◈</b> RaidScope <b>PvE</b></strong><nav><button class="on">Map</button><button>Market</button><button>Ammo</button></nav><button id="auto" title="Follow map loads from Tarkov logs">Auto</button><select id="map"></select><select id="floor"></select><span style="flex:1"></span><small id="watch"></small><button id="folderButton" title="Screenshots, logs and map images">Folders</button><button id="latest">Load latest</button><button id="reset">New raid</button></header>
+<dialog id="sheet" onclick="this.close()" style="background:#10171b;border:1px solid #415865;padding:6px;cursor:zoom-out"><canvas style="width:auto;height:auto;max-width:86vw;max-height:84vh;cursor:zoom-out"></canvas></dialog><header><strong><b>◈</b> RaidScope <b>PvE</b></strong><nav><button class="on">Map</button><button>Market</button><button>Ammo</button></nav><button id="auto" title="Follow map loads from Tarkov logs">Auto</button><select id="map"></select><select id="floor"></select><span style="flex:1"></span><small id="watch"></small><button id="squadButton">Squad</button><button id="folderButton" title="Screenshots, logs and map images">Folders</button><button id="latest">Load latest</button><button id="reset">New raid</button></header>
 <main><canvas></canvas><div id="edgeWrap" aria-label="Off-screen quests and extractions"></div>
 <aside><input id="query" placeholder="Quest, key, exit, boss…" type="search"><div id="results"></div><button id="browse">! PvE journal</button><select id="questFilter" aria-label="Quest markers"><option value="Open">Hide completed quests</option><option value="Active">Active quests only</option><option value="All">All quest markers</option></select><small id="sync">Reading PvE logs…</small><h4>LAYERS <button id="legend">Icon key</button><button id="defaults" title="Restore default layers">Reset</button></h4><div id="layers"></div><div id="roster"></div><div id="plans"></div><h4>RAID</h4><button id="follow" class="on">◎ Follow screenshots</button><button id="floorFollow" class="on">↕ Follow player floor</button><button id="edgeToggle" title="Show off-screen exits from enabled layers, relative to your last screenshot"></button><button id="trail" class="on">⌁ Movement trail</button><p class="muted" id="stats"></p><small>↑ above · ↓ below · = similar height. M main · B basement. Relative to your last screenshot. Hover for elevation. Right-click to set or move a waypoint. Right-click it again to remove.</small></aside>
 <div id="tools"><button id="toggle">Layers</button><button id="plus">＋</button><button id="minus">−</button><button id="fit">Fit</button><button id="recenter"></button><button id="ruler">Ruler</button><button id="clear">Clear</button></div>
@@ -873,6 +915,7 @@ function draw(){
  if(target){let [a,b]=screen(target);if(pos){c.setLineDash([5,5]);path([screen(pos),[a,b]],'#ffcb68');c.setLineDash([])}
  label((focused?'Selected':'Waypoint')+(pos?' · '+distance(pos,target):''),a,b-31,'#ffcf75');if(!focused)label('◆',a,b,'#ffcf75');else{c.beginPath();c.arc(a,b,14,0,7);c.strokeStyle='#fff';c.lineWidth=2;c.stroke()}}
  if(pos){let [a,b]=screen(pos);c.save();c.translate(a,b);c.rotate((pos[3]-m.rot)*Math.PI/180);let g=c.createLinearGradient(0,0,0,-110);g.addColorStop(0,'#66edffbc');g.addColorStop(1,'#66edff00');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.lineTo(-57,-110);c.lineTo(57,-110);c.fill();c.beginPath();for(let p of [[0,-17],[12,12],[0,7],[-12,12]])c.lineTo(...p);c.closePath();c.fillStyle='#45ecff';c.strokeStyle='#05151e';c.lineWidth=4;c.stroke();c.fill();c.restore()}
+ squad.paint()
  if(line.length){path(line.map(screen),'#ffc967',3);line.forEach((p,i)=>label(i?distance(line[0],p):'A',...screen(p)))}
  let l=[1,2,5,10,20,50,100,200,500].filter(n=>n*scale<126).pop()||1;path([[W-150,H-20],[W-150+l*scale,H-20]],'#fff');label(l+' m',W-150+l*scale/2,H-34)
 }
@@ -1079,7 +1122,7 @@ function detail(p,others=[]){
  }
  if(a!=null&&!extra.approx)el('p','X '+a+'  ·  Y '+z+'  ·  Z '+b)
  if(a!=null){
- let btn=button(card,'Set waypoint',()=>{focused=p;target=[a,b];card.hidden=true;draw()})
+ let btn=button(card,'Set waypoint',()=>{focused=p;target=[a,b];squad.waypoint();card.hidden=true;draw()})
  if(task){btn.dataset.step=extra.step;btn.hidden=checked(p)||!visibleQuest(p)&&!checked(p)}
  }
  if(exits.has(k))button(card,'Show exit on map',()=>{card.hidden=true;showLevel(pointLevel(p));focused=p;target=[a,b];center(target);draw()});let url=task?.link||extra.link
@@ -1144,11 +1187,11 @@ cv.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4){i
 cv.onpointercancel=()=>drag=null;cv.onmouseleave=()=>tip.hidden=true
 cv.oncontextmenu=e=>{e.preventDefault();let point=world(e)
  if(target&&Math.hypot(point[0]-target[0],point[1]-target[1])*scale<=16)point=null
- focused=null;target=point;draw()}
+ focused=null;target=point;squad.waypoint();draw()}
 by('toggle').onclick=()=>{$('aside').hidden=!$('aside').hidden;by('toggle').setAttribute('aria-expanded',!$('aside').hidden);draw()}
 by('plus').onclick=()=>zoom(1.35);by('minus').onclick=()=>zoom(1/1.35);by('fit').onclick=()=>isEnd()?fitBunker():fit()
 by('ruler').onclick=()=>{let yes=toggle('ruler');by('ruler').setAttribute('aria-pressed',yes);cv.style.cursor=yes?'crosshair':'grab';if(!yes)line=[];draw()}
-by('clear').onclick=()=>{card.hidden=true;line=[];focused=target=null;q.value='';by('results').replaceChildren();draw()}
+by('clear').onclick=()=>{card.hidden=true;line=[];focused=target=null;squad.waypoint();q.value='';by('results').replaceChildren();draw()}
 by('follow').onclick=()=>{shotZoom.disabled=!toggle('follow');if(history.length)frameShot(history.at(-1));draw()}
 by('trail').onclick=()=>{toggle('trail');draw()}
 by('reset').onclick=()=>{searched.clear();reset();layers()}
@@ -1318,6 +1361,255 @@ by('saveFolders').onclick=async()=>{
  }catch(e){folderMsg.textContent=e.message}
  finally{by('saveFolders').disabled=false}
 }
+// Direct WebRTC data channels. The host assigns slots and forwards a bounded squad snapshot.
+const squad=(()=>{
+ const box=by('squad'),top=by('squadButton'),callsign=by('sqName'),links=new Map()
+ const colors=['#ffc36d','#bd9aff','#81fa88','#ff8daa','#81baff','#fff07e']
+ const say=text=>by('sqStatus').textContent=text
+ let role='',pending=null,team=[],pinTarget=null,pinFloor='',lastFrame='',lastSent=0,serial=0
+ callsign.value=localStorage.squadName||'Scout '+Math.floor(100+Math.random()*900)
+ for(const key of ['sqShare','sqPins','sqNet'])by(key).checked=localStorage[key]!=='off'
+ by('sqNet').onchange=()=>{localStorage.sqNet=by('sqNet').checked?'on':'off'}
+ const clean=s=>typeof s==='string'?s.replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,18):''
+ const age=t=>{let sec=Math.max(0,Math.floor((Date.now()-t)/1000));return sec<60?sec+'s':Math.floor(sec/60)+'m'}
+ function self(){
+  const pos=history.at(-1)
+  return {name:clean(callsign.value)||'Scout',map:sel.value,
+   pos:by('sqShare').checked&&pos?.time?[...pos.slice(0,4),pos.time]:null,
+   pin:by('sqPins').checked&&target&&target===pinTarget?[...target,pinFloor]:null}
+ }
+ function read(v,id){
+  if(!v||!Number.isInteger(id)||id<0||id>=colors.length||typeof v.map!=='string'||!Object.hasOwn(maps,v.map))throw Error()
+  const {pos,pin}=v
+  const nums=(a,n)=>Array.isArray(a)&&a.slice(0,n).every(t=>Number.isFinite(t)&&Math.abs(t)<10000)
+  if(pos!==null&&(!nums(pos,4)||pos.length!==5||!Number.isSafeInteger(pos[4])||pos[4]<0||pos[4]>Date.now()+300000))throw Error()
+  if(pin!==null&&(!nums(pin,2)||pin.length!==3||typeof pin[2]!=='string'||pin[2].length>80))throw Error()
+  return {id,name:clean(v.name)||'Scout',map:v.map,pos,pin}
+ }
+ function render(){
+  const label=team.length?'Squad · '+(team.length+1):role?'Squad …':'Squad'
+  if(top.textContent!==label)top.textContent=label
+  top.classList.toggle('on',!!role)
+  by('sqSetup').hidden=!!role
+  by('sqExchange').hidden=!pending
+  by('sqLeave').hidden=!role
+  by('sqLeave').textContent=role==='host'?'End squad':'Leave squad'
+  by('sqAdd').hidden=role!=='host'||!!pending||links.size>=colors.length-1
+  if(!box.open)return
+  const roster=by('sqRoster');roster.replaceChildren()
+  for(const mate of team){
+   const row=el('div','',roster);row.className='sqrow'
+   const state=mate.pos?' · '+age(mate.pos[4])+' ago':' · No position'
+   el('span',mate.name+' · '+maps[mate.map].name+state,row).style.color=colors[mate.id]
+   if(mate.map===sel.value)for(const [name,pt] of [['Locate',mate.pos],['Pin',mate.pin]]){
+    if(pt)button(row,name,()=>{
+     box.close()
+     if(pt===mate.pos)showLevel(levelAt(...pt))
+     else if(m.layers.includes(pt[2]))showLevel({layer:pt[2]})
+     center(pt);draw()
+    })
+   }
+   if(role==='host')button(row,'Remove',()=>drop(links.get(mate.id),'Member removed.'))
+  }
+ }
+ function send(link,packet){
+  if(link.dc?.readyState==='open'&&link.dc.bufferedAmount<16384){
+   try{link.dc.send(JSON.stringify(packet))}catch{}
+  }
+ }
+ function sync(force=false){
+  if(!role)return
+  let me=self(),frame=JSON.stringify(me),now=Date.now()
+  if(!force&&frame===lastFrame&&now-lastSent<5000)return
+  lastFrame=frame;lastSent=now
+  if(role==='host'){
+   team=Array.from(links.values()).filter(l=>l.member).map(l=>l.member)
+   for(let l of links.values())send(l,[{...me,id:0},...team.filter(v=>v.id!==l.id)])
+  }else for(let l of links.values())send(l,me)
+  render();draw()
+ }
+ function closeLink(l){
+  clearTimeout(l.timer)
+  l.closed=true;l.dc?.close();l.pc.close()
+ }
+ function clearCodes(){
+  by('sqIn').value=by('sqOut').value=''
+  by('sqCopy').textContent='Copy code'
+ }
+ function leave(message='Disconnected.'){
+  for(let l of links.values())closeLink(l)
+  links.clear();team=[];pending=null;role='';lastFrame='';clearCodes();render();draw();say(message)
+ }
+ function drop(l,message){
+  if(!l||l.closed)return
+  if(role==='guest'||links.size===1){leave(message);return}
+  closeLink(l);links.delete(l.id)
+  if(pending===l){pending=null;clearCodes()}
+  say(message);sync(true)
+ }
+ function wire(l,dc){
+  if(l.closed||l.dc||dc.label!=='raidscope'){dc.close();return}
+  l.dc=dc
+  dc.onopen=()=>{
+   if(l.closed)return
+   clearTimeout(l.timer)
+   if(pending===l){pending=null;clearCodes()}
+   say('Connected · Positions update on screenshots.');sync(true)
+  }
+  dc.onclose=()=>drop(l,'Connection closed. Exchange fresh codes to reconnect.')
+  dc.onmessage=e=>{
+   if(l.closed)return
+   try{
+    const now=Date.now()
+    if(!l.windowStart||now-l.windowStart>1000){l.windowStart=now;l.count=0}
+    if(++l.count>60)throw Error()
+    if(typeof e.data!=='string'||e.data.length>8192)throw Error()
+    const value=JSON.parse(e.data)
+    if(role==='host'){l.member=read(value,l.id);sync(true)}
+    else{
+     if(!Array.isArray(value)||value.length>=colors.length)throw Error()
+     team=value.map(v=>read(v,v.id));render();draw()
+    }
+   }catch{drop(l,'Invalid squad data. Connection closed.')}
+  }
+ }
+ async function codeFor(l){
+  const pc=l.pc
+  if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
+   const finish=()=>{clearTimeout(timer);pc.onicegatheringstatechange=null;resolve()}
+   const timer=setTimeout(finish,6000)
+   pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')finish()}
+  })
+  if(l.closed)return
+  const {type,sdp}=pc.localDescription
+  if(!sdp.includes('a=candidate:'))throw Error('No network candidates. Check WebRTC access and create a fresh code.')
+  const data=new Blob([JSON.stringify([l.token,type,sdp])]).stream().pipeThrough(new CompressionStream('gzip'))
+  const packed=new Uint8Array(await new Response(data).arrayBuffer())
+  if(l.closed||pending!==l)return
+  by('sqOut').value='RS1-'+btoa(String.fromCharCode(...packed))
+  for(let k of ['sqOut','sqOutLabel','sqCopy'])by(k).hidden=false
+  by('sqOutLabel').textContent=type==='offer'?'1 · Send this invite privately':'Send this reply to the host'
+  if(type==='offer')showInput(true)
+  else showInput(null)
+  say(type==='offer'?'One invite per player. Keep this tab open. Codes expire in 5 minutes.':'Waiting for the host to accept your reply.')
+ }
+ async function decode(text,type){
+  const code=text.replace(/\s/g,'')
+  if(!code.startsWith('RS1-')||code.length>16384)throw Error()
+  const bytes=Uint8Array.from(atob(code.slice(4)),s=>s.charCodeAt(0))
+  const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+  let raw=''
+  for(;;){
+   const {done,value}=await reader.read()
+   if(done)break
+   if(raw.length+value.length>32768){reader.cancel();throw Error()}
+   raw+=new TextDecoder().decode(value)
+  }
+  const [token,kind,sdp]=JSON.parse(raw)
+  if(!/^[a-f0-9-]{36}$/.test(token)||kind!==type||typeof sdp!=='string'||!sdp.startsWith('v=0')||!/^m=application /m.test(sdp)||/^m=(audio|video) /m.test(sdp))throw Error()
+  return {token,sdp,type}
+ }
+ function showInput(host){
+  for(const k of ['sqIn','sqInLabel','sqApply'])by(k).hidden=host===null
+  by('sqInLabel').textContent=host?'2 · Paste their reply':'Paste the host invite'
+  by('sqApply').textContent=host?'Connect':'Create reply'
+  by('sqApply').disabled=false
+ }
+ async function begin(host){
+  if(pending||links.size>=colors.length-1)return
+  if(!clean(callsign.value)){say('Enter a callsign first.');return}
+  if(!window.RTCPeerConnection||!window.CompressionStream||!crypto.randomUUID){say('Use a current version of Edge or Chrome.');return}
+  localStorage.squadName=clean(callsign.value)
+  clearCodes()
+  for(let k of ['sqOut','sqOutLabel','sqCopy'])by(k).hidden=true
+  let id=1
+  while(links.has(id))id++
+  let pc
+  try{pc=new RTCPeerConnection({iceServers:by('sqNet').checked?[{urls:'stun:stun.l.google.com:19302'}]:[]})}
+  catch{say('WebRTC is unavailable. Check your browser settings.');return}
+  const l={id,pc,token:crypto.randomUUID(),closed:false}
+  role=host?'host':'guest';pending=l;links.set(id,l)
+  l.timer=setTimeout(()=>drop(l,'Code expired. Create a new invite.'),300000)
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')drop(l,'Connection failed. Try a new invite or a shared VPN.')}
+  pc.ondatachannel=e=>wire(l,e.channel)
+  showInput(host?null:false);render()
+  if(!host){say('Paste the invite from a trusted host.');return}
+  say('Preparing a private invite…')
+  try{
+   wire(l,pc.createDataChannel('raidscope'))
+   await pc.setLocalDescription(await pc.createOffer())
+   await codeFor(l)
+  }catch(e){drop(l,e.message||'Unable to prepare invite.')}
+ }
+ by('sqApply').onclick=async()=>{
+  const l=pending,host=role==='host'
+  if(!l)return
+  by('sqApply').disabled=true
+  try{
+   const {token,type,sdp}=await decode(by('sqIn').value,host?'answer':'offer')
+   if(l.closed)return
+   if(host&&token!==l.token)throw Error()
+   l.token=token
+   await l.pc.setRemoteDescription({type,sdp})
+   if(l.closed||pending!==l)return
+   say(host?'Connecting…':'Preparing reply…')
+   if(host)showInput(null)
+   else{await l.pc.setLocalDescription(await l.pc.createAnswer());await codeFor(l)}
+  }catch{
+   if(l.closed)return
+   if(l.pc.remoteDescription)drop(l,'Could not connect. Please create a fresh invite.')
+   else{say('Invalid or mismatched code. Paste the full '+(host?'reply.':'invite.'));by('sqApply').disabled=false}
+  }
+ }
+ by('sqCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(by('sqOut').value);by('sqCopy').textContent='Copied'}
+  catch{by('sqOut').select();say('Press Ctrl+C to copy the selected code.')}
+ }
+ by('sqInvite').onclick=by('sqAdd').onclick=()=>begin(true)
+ by('sqJoin').onclick=()=>begin(false)
+ by('sqCancel').onclick=()=>drop(pending,'Invite cancelled.')
+ by('sqLeave').onclick=()=>leave()
+ by('sqClose').onclick=()=>box.close()
+ top.onclick=()=>{box.showModal();render()}
+ callsign.onchange=()=>{localStorage.squadName=clean(callsign.value);sync(true)}
+ for(let k of ['sqShare','sqPins'])by(k).onchange=()=>{localStorage[k]=by(k).checked?'on':'off';sync(true)}
+ window.addEventListener('pagehide',()=>leave())
+ setInterval(()=>{if(role){sync();if(++serial%4===0&&team.length)draw()}},500)
+ function paint(){
+  if(!team.length)return
+  const own=history.at(-1)
+  const left=($('aside').hidden?0:$('aside').getBoundingClientRect().right)+16
+  const right=(card.hidden?by('tools'):card).getBoundingClientRect().left-16
+  if(right-left<80)return
+  let used=[]
+  for(const mate of team){
+   if(mate.map!==sel.value)continue
+   for(const point of [mate.pin,mate.pos]){
+    if(!point)continue
+    const isPin=point===mate.pin,color=colors[mate.id]
+    let [u,v]=screen(point),a=Math.min(right,Math.max(left,u)),b=Math.min(H-52,Math.max(24,v))
+    const edge=u!==a||v!==b,old=!isPin&&Date.now()-point[4]>90000
+    const lev=isPin?m.levels.find(l=>l.layer===point[2]):levelAt(...point)
+    const height=!isPin&&own?relative(['', '',...point.slice(0,3)])?.symbol:''
+    let text=mate.name+(isPin?' ◆':' · '+age(point[4]))+(own?' · '+distance(own,point):'')+(height?' '+height:'')
+    if(lev&&lev.layer!==fl.value)text+=' · '+lev.name
+    c.save();c.globalAlpha=old ? .65 : 1;c.translate(a,b)
+    if(edge)c.rotate(Math.atan2(v-b,u-a)+Math.PI/2)
+    else if(!isPin)c.rotate((point[3]-m.rot)*Math.PI/180)
+    c.beginPath();c.moveTo(0,-12);c.lineTo(9,9);c.lineTo(0,isPin&&!edge?16:5);c.lineTo(-9,9);c.closePath()
+    if(isPin&&!edge){c.beginPath();c.moveTo(0,-10);c.lineTo(10,0);c.lineTo(0,10);c.lineTo(-10,0);c.closePath()}
+    c.strokeStyle='#060c10';c.lineWidth=3;c.stroke();c.fillStyle=color;c.fill();c.restore()
+    c.font='600 11px Segoe UI'
+    const half=c.measureText(text).width/2+5
+    let tx=Math.max(left+half,Math.min(right-half,a)),ty=b<42?b+22:b-23
+    for(let j=0;j<10&&used.some(([i,k])=>Math.abs(i-tx)<half*2&&Math.abs(k-ty)<17);j++)ty+=b<H/2?18:-18
+    used.push([tx,ty]);label(text,tx,ty,color)
+   }
+  }
+ }
+ return {paint,waypoint(){pinTarget=target;pinFloor=fl.value;sync(true)}}
+})()
+
 setupUI();change()
 if(folderInfo&&folderWarnings(folderInfo)){
  folderButton.classList.add('warn')
